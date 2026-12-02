@@ -105,8 +105,8 @@ class PilgrimDocumentController extends Controller
             $personsQuery->whereNotNull('passport_image')->where('passport_image', '!=', '')
                 ->where(function ($q) use ($hajjCutoff) {
                     $q->whereNull('passport_expiry_date')
-                      ->orWhere('passport_expiry_date', '')
-                      ->orWhere('passport_expiry_date', '<', $hajjCutoff);
+                        ->orWhere('passport_expiry_date', '')
+                        ->orWhere('passport_expiry_date', '<', $hajjCutoff);
                 });
         } elseif ($docFilter === 'valid_passport_expiry') {
             $hajjCutoff = now()->addMonths(6)->toDateString();
@@ -794,9 +794,6 @@ PROMPT;
         }
     }
 
-    /**
-     * Extract JSON object from LLM text response (handles markdown code fences).
-     */
     private function extractJsonFromModelResponse(string $content): ?array
     {
         $trimmed = trim($content);
@@ -810,9 +807,6 @@ PROMPT;
         return is_array($decoded) ? $decoded : null;
     }
 
-    /**
-     * Cross-verify & clean Groq Vision output against MRZ lines to guarantee accurate names, passport #, gender, DOB & expiry.
-     */
     private function refinePassportDataWithMrz(array $raw): array
     {
         $cleanText = fn($v) => trim(preg_replace('/\s+/', ' ', str_replace('<', ' ', (string)$v)));
@@ -829,7 +823,6 @@ PROMPT;
         $mrz1      = strtoupper(preg_replace('/\s+/', '', (string)($raw['mrz_line_1'] ?? '')));
         $mrz2      = strtoupper(preg_replace('/\s+/', '', (string)($raw['mrz_line_2'] ?? '')));
 
-        // 1. Parse MRZ Line 1 (Authoritative for Surname & Given Name)
         if ($mrz1 !== '' && preg_match('/^P[<A-Z]{1}[A-Z]{3}(.+)$/', $mrz1, $m1)) {
             $nameSegment = rtrim($m1[1], '<');
             $parts = preg_split('/<{2,}/', $nameSegment);
@@ -845,7 +838,6 @@ PROMPT;
             }
         }
 
-        // 2. Parse MRZ Line 2 (Authoritative for Passport #, DOB, Sex, Expiry, CNIC)
         if ($mrz2 !== '') {
             if (preg_match('/^([A-Z0-9<]{9})\d([A-Z]{3})(\d{6})\d([MF<])(\d{6})/', $mrz2, $m2)) {
                 $mrzPass = str_replace('<', '', $m2[1]);
@@ -873,7 +865,6 @@ PROMPT;
             }
         }
 
-        // Normalize CNIC format if 13 raw digits
         $digitsCnic = preg_replace('/\D/', '', $cnic);
         if (strlen($digitsCnic) === 13) {
             $cnic = substr($digitsCnic, 0, 5) . '-' . substr($digitsCnic, 5, 7) . '-' . substr($digitsCnic, 12, 1);
