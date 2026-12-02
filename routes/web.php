@@ -168,6 +168,7 @@ Route::middleware('auth')->group(function () {
             ->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('booking/{id}', 'fetchBooking')->name('booking');
+                Route::post('scan-passport', 'scanPassport')->name('scan-passport');
                 Route::post('person/{id}/upload', 'upload')->name('upload');
                 Route::post('person/{id}/upload-passport', 'uploadPassport')->name('upload-passport');
                 Route::post('person/{id}/password', 'updatePassword')->name('password');

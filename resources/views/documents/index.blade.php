@@ -818,6 +818,7 @@
                                 <div id="manageCurrentPicture"></div>
                             </div>
                             <input type="file" name="picture" class="form-control form-control-sm" accept="image/*">
+                            <small class="text-muted fs-10 d-block mt-1">Passport Picture: Max Dimensions 480 &times; 640 px (automatically resized on upload).</small>
                         </div>
 
                         <!-- Medical -->
@@ -1001,7 +1002,7 @@
         const statusEl = document.getElementById('managePassportScanStatus');
         if (!statusEl) return;
         statusEl.classList.remove('d-none');
-        statusEl.innerHTML = `<span class="text-primary"><i class="mdi mdi-loading mdi-spin me-1"></i>Scanning Passport MRZ & auto-extracting details...</span>`;
+        statusEl.innerHTML = `<span class="text-primary"><i class="mdi mdi-loading mdi-spin me-1"></i>Scanning Passport via AI Vision...</span>`;
 
         const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
         if (isPdf) {
@@ -1009,44 +1010,44 @@
             return;
         }
 
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            if (typeof Tesseract === 'undefined') {
-                statusEl.innerHTML = `<span class="text-muted"><i class="mdi mdi-check me-1"></i>File selected.</span>`;
-                return;
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('_token', csrfToken);
+
+        fetch(`{{ route('documents.scan-passport') }}`, {
+            method: 'POST',
+            body: fd,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(resp => {
+            if (resp && resp.success && resp.data) {
+                const parsed = resp.data;
+                if (parsed.fullName) document.getElementById('manage_scanned_name').value = parsed.fullName;
+                if (parsed.givenName) document.getElementById('manage_given_name').value = parsed.givenName;
+                if (parsed.surname) document.getElementById('manage_surname').value = parsed.surname;
+                if (parsed.fatherName) document.getElementById('manage_father_name').value = parsed.fatherName;
+                if (parsed.passportNumber) document.getElementById('manage_passport_no').value = parsed.passportNumber;
+                if (parsed.gender) document.getElementById('manage_gender').value = parsed.gender;
+                if (parsed.dob) document.getElementById('manage_dob').value = parsed.dob;
+                if (parsed.issueDate) document.getElementById('manage_issue_date').value = parsed.issueDate;
+                if (parsed.expiryDate) document.getElementById('manage_expiry_date').value = parsed.expiryDate;
+                if (parsed.cnic) {
+                    const cnicEl = document.getElementById('manage_cnic');
+                    if (cnicEl) cnicEl.value = parsed.cnic;
+                }
+
+                const pilgrimName = document.getElementById('modalPilgrimName').textContent.trim();
+                statusEl.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2">
+                    <i class="mdi mdi-check-circle me-1"></i><strong>AI Verified:</strong> ${parsed.fullName || pilgrimName} (Pass: ${parsed.passportNumber || 'N/A'}, Exp: ${parsed.expiryDate || 'N/A'}${parsed.cnic ? ', CNIC: ' + parsed.cnic : ''})
+                </span>`;
+            } else {
+                statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected. Click Save to upload.</span>`;
             }
-
-            Tesseract.recognize(e.target.result, 'eng')
-                .then(({ data: { text } }) => {
-                    const parsed = parseMRZAndPassport(text);
-                    if (parsed.fullName || parsed.passportNumber) {
-                        if (parsed.fullName) document.getElementById('manage_scanned_name').value = parsed.fullName;
-                        if (parsed.givenName) document.getElementById('manage_given_name').value = parsed.givenName;
-                        if (parsed.surname) document.getElementById('manage_surname').value = parsed.surname;
-                        if (parsed.fatherName) document.getElementById('manage_father_name').value = parsed.fatherName;
-                        if (parsed.passportNumber) document.getElementById('manage_passport_no').value = parsed.passportNumber;
-                        if (parsed.gender) document.getElementById('manage_gender').value = parsed.gender;
-                        if (parsed.dob) document.getElementById('manage_dob').value = parsed.dob;
-                        if (parsed.issueDate) document.getElementById('manage_issue_date').value = parsed.issueDate;
-                        if (parsed.expiryDate) document.getElementById('manage_expiry_date').value = parsed.expiryDate;
-                        if (parsed.cnic) {
-                            const cnicEl = document.getElementById('manage_cnic');
-                            if (cnicEl && !cnicEl.value) cnicEl.value = parsed.cnic;
-                        }
-
-                        const pilgrimName = document.getElementById('modalPilgrimName').textContent.trim();
-                        statusEl.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2">
-                            <i class="mdi mdi-check-circle me-1"></i><strong>Details Auto-Extracted:</strong> ${parsed.fullName || pilgrimName} (Pass: ${parsed.passportNumber || 'N/A'}, Exp: ${parsed.expiryDate || 'N/A'}${parsed.cnic ? ', CNIC: ' + parsed.cnic : ''})
-                        </span>`;
-                    } else {
-                        statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-information-outline me-1"></i>Passport file selected. Click Save to upload.</span>`;
-                    }
-                })
-                .catch(err => {
-                    statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected.</span>`;
-                });
-        };
-        reader.readAsDataURL(file);
+        })
+        .catch(() => {
+            statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected.</span>`;
+        });
     }
 
     // 2B. AUTO-SCAN CNIC / ID DOCUMENT IN MANAGE MODAL
@@ -1568,11 +1569,49 @@
     function startPassportScanning(imageSrc) {
         const container = document.getElementById('scanStatusContainer');
         container.classList.remove('d-none');
+        document.getElementById('scanProgressBar').style.width = '40%';
+        document.getElementById('scanProgressPct').textContent = '40%';
+        document.getElementById('scanStatusText').innerHTML = `<i class="mdi mdi-brain me-1"></i>Scanning Passport via AI Vision & MRZ...`;
+
+        if (currentScanFile) {
+            const fd = new FormData();
+            fd.append('file', currentScanFile);
+            fd.append('_token', csrfToken);
+
+            fetch(`{{ route('documents.scan-passport') }}`, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(res => res.json())
+            .then(resp => {
+                if (resp && resp.success && resp.data) {
+                    document.getElementById('scanProgressBar').style.width = '100%';
+                    document.getElementById('scanProgressPct').textContent = '100%';
+                    document.getElementById('scanStatusText').innerHTML = `<i class="mdi mdi-check-circle text-success me-1"></i>AI Vision scan complete!`;
+                    setTimeout(() => {
+                        document.getElementById('scanLaserLine').classList.add('d-none');
+                        document.getElementById('scanStatusContainer').classList.add('d-none');
+                        applyParsedPassportDetails(resp.data);
+                    }, 250);
+                } else {
+                    fallbackClientScan(imageSrc);
+                }
+            })
+            .catch(() => {
+                fallbackClientScan(imageSrc);
+            });
+            return;
+        }
+
+        fallbackClientScan(imageSrc);
+    }
+
+    function fallbackClientScan(imageSrc) {
         document.getElementById('scanProgressBar').style.width = '25%';
         document.getElementById('scanProgressPct').textContent = '25%';
         document.getElementById('scanStatusText').innerHTML = `<i class="mdi mdi-barcode-scan me-1"></i>Scanning 2D Barcode (PDF417)...`;
 
-        // 1. Try decoding 2D Barcode (PDF417) first
         tryScanBarcode(imageSrc, function(barcodeText) {
             if (barcodeText) {
                 const parsed = parseMRZAndPassport(barcodeText);
@@ -1588,8 +1627,6 @@
                     return;
                 }
             }
-
-            // 2. Barcode not detected or incomplete: fallback to High-Precision OCR
             runPassportOCR(imageSrc);
         });
     }

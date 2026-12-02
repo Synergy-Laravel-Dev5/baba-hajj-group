@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'groq' => [
+        'key' => env('GROQ_API_KEY') ?: env('groq_api_key'),
+        'vision_model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b'),
+    ],
+
 ];

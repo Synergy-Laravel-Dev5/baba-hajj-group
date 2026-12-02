@@ -7,6 +7,7 @@ use App\Models\BookingPerson;
 use App\Models\PersonDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use ZipArchive;
 
@@ -247,6 +248,7 @@ class PilgrimDocumentController extends Controller
                 $person->passport_image = $relativePath;
                 break;
             case 'picture':
+                $this->resizeImageToMaxDimensions(public_path($relativePath), 480, 640);
                 if (!empty($person->photo) && file_exists(public_path($person->photo))) {
                     @unlink(public_path($person->photo));
                 }
@@ -507,6 +509,7 @@ class PilgrimDocumentController extends Controller
             $file = $request->file('picture');
             $filename = 'photo_' . time() . '_' . $person->id . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
             $file->move($uploadDir, $filename);
+            $this->resizeImageToMaxDimensions($uploadDir . DIRECTORY_SEPARATOR . $filename, 480, 640);
             $person->photo = 'uploads/booking_persons/' . $filename;
         }
 
@@ -675,5 +678,365 @@ class PilgrimDocumentController extends Controller
         }
 
         return redirect()->back()->with('error', 'Could not create ZIP archive.');
+    }
+
+    /**
+     * Scan a passport image using Groq Vision API + server-side MRZ cross-verification.
+     */
+    public function scanPassport(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpeg,png,jpg,webp|max:10240',
+        ]);
+
+        $apiKey = config('services.groq.key') ?: env('groq_api_key');
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Groq API key is not configured.',
+            ], 500);
+        }
+
+        $file = $request->file('file');
+        $model = config('services.groq.vision_model', 'qwen/qwen3.8-27b');
+
+        // Prepare optimized base64 image (resize up to 1600px max for sharp MRZ & fast upload)
+        $base64DataUri = $this->encodeImageForVision($file->getRealPath(), $file->getMimeType(), 1600, 1600);
+
+        $prompt = <<<'PROMPT'
+You are an expert passport OCR and MRZ (Machine Readable Zone) reader.
+Carefully read BOTH the Visual Inspection Zone (VIZ) and the 2-line MRZ at the bottom of this passport image.
+
+CRITICAL RULES:
+1. In the MRZ (bottom 2 lines), `<` characters are filler/separator symbols — NEVER read `<<<` as letters like S, L, K, or C.
+2. MRZ Line 1 format: `P<COUNTRY_CODE<SURNAME<<GIVEN_NAMES<<<<...`
+   - Everything between `P<XXX` and `<<` is the `surname`.
+   - Everything after `<<` (before trailing `<<<`) is `given_name` (replace single `<` with space).
+3. MRZ Line 2 format: `PASSPORT_NO(9 chars) + CHECK_DIGIT + NATIONALITY(3) + DOB(YYMMDD) + CHECK + SEX(M or F) + EXPIRY(YYMMDD) + CHECK + PERSONAL_NO/CNIC`
+   - Read the exact `passport_number` (e.g. `AG7988741`, do not drop the leading letter).
+   - `gender`: `"Female"` if Sex is `F`, `"Male"` if Sex is `M`.
+   - For Pakistani passports, the 13-digit personal/CNIC number (e.g. `42101-8420874-4`) appears in VIZ and MRZ Line 2.
+4. `father_name`: Read from "Father's / Husband's Name" on the passport bio page.
+5. `date_of_issue`: Read from "Date of Issue" on the passport bio page (format `YYYY-MM-DD`).
+6. `full_name`: Must be `given_name + " " + surname` in uppercase (e.g. `"SHIMAILA TOUFIQ"`), NEVER include `<<<` or `SSSSSS`.
+7. Format all dates (`dob`, `date_of_issue`, `passport_expiry_date`) as `YYYY-MM-DD`.
+
+Return ONLY a valid JSON object with these exact keys (use empty string `""` if a field is unreadable):
+{
+  "given_name": "",
+  "surname": "",
+  "full_name": "",
+  "father_name": "",
+  "passport_number": "",
+  "cnic": "",
+  "gender": "",
+  "dob": "",
+  "date_of_issue": "",
+  "passport_expiry_date": "",
+  "mrz_line_1": "",
+  "mrz_line_2": ""
+}
+PROMPT;
+
+        try {
+            $response = Http::withToken($apiKey)
+                ->timeout(45)
+                ->post('https://api.groq.com/openai/v1/chat/completions', [
+                    'model' => $model,
+                    'messages' => [
+                        [
+                            'role' => 'user',
+                            'content' => [
+                                ['type' => 'text', 'text' => $prompt],
+                                ['type' => 'image_url', 'image_url' => ['url' => $base64DataUri]],
+                            ],
+                        ],
+                    ],
+                    'temperature' => 0,
+                    'max_tokens' => 700,
+                ]);
+
+            if (!$response->successful()) {
+                Log::warning('Groq Vision Passport Scan failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Vision API error (' . $response->status() . ')',
+                ], 502);
+            }
+
+            $content = $response->json('choices.0.message.content', '');
+            $parsed = $this->extractJsonFromModelResponse($content);
+
+            if (!is_array($parsed)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Could not parse structured passport data from Vision response.',
+                ], 422);
+            }
+
+            $refined = $this->refinePassportDataWithMrz($parsed);
+
+            return response()->json([
+                'success' => true,
+                'source' => 'groq_vision',
+                'data' => $refined,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Groq Vision Passport Scan exception: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Passport scan failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Extract JSON object from LLM text response (handles markdown code fences).
+     */
+    private function extractJsonFromModelResponse(string $content): ?array
+    {
+        $trimmed = trim($content);
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/s', $trimmed, $m)) {
+            $trimmed = $m[1];
+        } elseif (preg_match('/(\{.*\})/s', $trimmed, $m)) {
+            $trimmed = $m[1];
+        }
+
+        $decoded = json_decode($trimmed, true);
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Cross-verify & clean Groq Vision output against MRZ lines to guarantee accurate names, passport #, gender, DOB & expiry.
+     */
+    private function refinePassportDataWithMrz(array $raw): array
+    {
+        $cleanText = fn($v) => trim(preg_replace('/\s+/', ' ', str_replace('<', ' ', (string)$v)));
+
+        $givenName = strtoupper($cleanText($raw['given_name'] ?? ''));
+        $surname   = strtoupper($cleanText($raw['surname'] ?? ''));
+        $father    = strtoupper($cleanText($raw['father_name'] ?? ''));
+        $passNo    = strtoupper(preg_replace('/[^A-Z0-9]/i', '', (string)($raw['passport_number'] ?? '')));
+        $cnic      = trim((string)($raw['cnic'] ?? ''));
+        $gender    = ucfirst(strtolower(trim((string)($raw['gender'] ?? ''))));
+        $dob       = trim((string)($raw['dob'] ?? ''));
+        $issueDate = trim((string)($raw['date_of_issue'] ?? ''));
+        $expiry    = trim((string)($raw['passport_expiry_date'] ?? ''));
+        $mrz1      = strtoupper(preg_replace('/\s+/', '', (string)($raw['mrz_line_1'] ?? '')));
+        $mrz2      = strtoupper(preg_replace('/\s+/', '', (string)($raw['mrz_line_2'] ?? '')));
+
+        // 1. Parse MRZ Line 1 (Authoritative for Surname & Given Name)
+        if ($mrz1 !== '' && preg_match('/^P[<A-Z]{1}[A-Z]{3}(.+)$/', $mrz1, $m1)) {
+            $nameSegment = rtrim($m1[1], '<');
+            $parts = preg_split('/<{2,}/', $nameSegment);
+            if (count($parts) >= 2) {
+                $mrzSurname = trim(str_replace('<', ' ', $parts[0]));
+                $mrzGiven   = trim(str_replace('<', ' ', $parts[1]));
+                if ($mrzSurname !== '') {
+                    $surname = strtoupper(preg_replace('/\s+/', ' ', $mrzSurname));
+                }
+                if ($mrzGiven !== '') {
+                    $givenName = strtoupper(preg_replace('/\s+/', ' ', $mrzGiven));
+                }
+            }
+        }
+
+        // 2. Parse MRZ Line 2 (Authoritative for Passport #, DOB, Sex, Expiry, CNIC)
+        if ($mrz2 !== '') {
+            if (preg_match('/^([A-Z0-9<]{9})\d([A-Z]{3})(\d{6})\d([MF<])(\d{6})/', $mrz2, $m2)) {
+                $mrzPass = str_replace('<', '', $m2[1]);
+                if (strlen($mrzPass) >= 6) {
+                    $passNo = $mrzPass;
+                }
+                $mrzDob = $this->formatMrzDate($m2[3], true);
+                if ($mrzDob !== '') {
+                    $dob = $mrzDob;
+                }
+                if ($m2[4] === 'F') {
+                    $gender = 'Female';
+                } elseif ($m2[4] === 'M') {
+                    $gender = 'Male';
+                }
+                $mrzExp = $this->formatMrzDate($m2[5], false);
+                if ($mrzExp !== '') {
+                    $expiry = $mrzExp;
+                }
+            }
+
+            if ($cnic === '' && preg_match('/(\d{13})/', $mrz2, $cm)) {
+                $d = $cm[1];
+                $cnic = substr($d, 0, 5) . '-' . substr($d, 5, 7) . '-' . substr($d, 12, 1);
+            }
+        }
+
+        // Normalize CNIC format if 13 raw digits
+        $digitsCnic = preg_replace('/\D/', '', $cnic);
+        if (strlen($digitsCnic) === 13) {
+            $cnic = substr($digitsCnic, 0, 5) . '-' . substr($digitsCnic, 5, 7) . '-' . substr($digitsCnic, 12, 1);
+        }
+
+        if (!in_array($gender, ['Male', 'Female'])) {
+            $gender = stripos($gender, 'f') === 0 ? 'Female' : 'Male';
+        }
+
+        $fullName = trim($givenName . ' ' . $surname);
+        if ($fullName === '') {
+            $fullName = strtoupper($cleanText($raw['full_name'] ?? ''));
+        }
+
+        return [
+            'givenName'      => $givenName,
+            'surname'        => $surname,
+            'fullName'       => $fullName,
+            'fatherName'     => $father,
+            'passportNumber' => $passNo,
+            'cnic'           => $cnic,
+            'gender'         => $gender,
+            'dob'            => $dob,
+            'issueDate'      => $issueDate,
+            'expiryDate'     => $expiry,
+            'mrzLine1'       => $mrz1,
+            'mrzLine2'       => $mrz2,
+        ];
+    }
+
+    private function formatMrzDate(string $yymmdd, bool $isDob): string
+    {
+        if (strlen($yymmdd) !== 6 || !ctype_digit($yymmdd)) {
+            return '';
+        }
+        $yy = (int)substr($yymmdd, 0, 2);
+        $mm = substr($yymmdd, 2, 2);
+        $dd = substr($yymmdd, 4, 2);
+        $currentTwoDigitYear = (int)date('y');
+        $century = $isDob ? ($yy > $currentTwoDigitYear ? '19' : '20') : ($yy < 70 ? '20' : '19');
+
+        return "{$century}{$yymmdd[0]}{$yymmdd[1]}-{$mm}-{$dd}";
+    }
+
+    /**
+     * Encode an image to base64 data URI, scaling down if larger than maxWidth x maxHeight.
+     */
+    private function encodeImageForVision(string $filePath, string $mimeType, int $maxWidth = 1600, int $maxHeight = 1600): string
+    {
+        if (!extension_loaded('gd')) {
+            return 'data:' . $mimeType . ';base64,' . base64_encode(file_get_contents($filePath));
+        }
+
+        $info = @getimagesize($filePath);
+        if (!$info) {
+            return 'data:' . $mimeType . ';base64,' . base64_encode(file_get_contents($filePath));
+        }
+
+        [$origW, $origH, $imgType] = $info;
+        $src = $this->createGdImageFromFile($filePath, $imgType);
+        if (!$src) {
+            return 'data:' . $mimeType . ';base64,' . base64_encode(file_get_contents($filePath));
+        }
+
+        if ($imgType === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $src = $this->fixJpegOrientation($src, $filePath);
+            $origW = imagesx($src);
+            $origH = imagesy($src);
+        }
+
+        $scale = min($maxWidth / $origW, $maxHeight / $origH, 1.0);
+        $newW = max(1, (int)round($origW * $scale));
+        $newH = max(1, (int)round($origH * $scale));
+
+        $dst = imagecreatetruecolor($newW, $newH);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+        ob_start();
+        imagejpeg($dst, null, 90);
+        $jpegBytes = ob_get_clean();
+
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return 'data:image/jpeg;base64,' . base64_encode($jpegBytes);
+    }
+
+    /**
+     * Resize an uploaded image on disk in-place so it fits within maxWidth x maxHeight (e.g. 480x640).
+     */
+    private function resizeImageToMaxDimensions(string $filePath, int $maxWidth = 480, int $maxHeight = 640): void
+    {
+        if (!extension_loaded('gd') || !file_exists($filePath)) {
+            return;
+        }
+
+        $info = @getimagesize($filePath);
+        if (!$info) {
+            return;
+        }
+
+        [$origW, $origH, $imgType] = $info;
+        if ($origW <= $maxWidth && $origH <= $maxHeight) {
+            return;
+        }
+
+        $src = $this->createGdImageFromFile($filePath, $imgType);
+        if (!$src) {
+            return;
+        }
+
+        if ($imgType === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $src = $this->fixJpegOrientation($src, $filePath);
+            $origW = imagesx($src);
+            $origH = imagesy($src);
+        }
+
+        $scale = min($maxWidth / $origW, $maxHeight / $origH, 1.0);
+        $newW = max(1, (int)round($origW * $scale));
+        $newH = max(1, (int)round($origH * $scale));
+
+        $dst = imagecreatetruecolor($newW, $newH);
+
+        if ($imgType === IMAGETYPE_PNG || $imgType === IMAGETYPE_WEBP) {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            $transparent = imagecolorallocatealpha($dst, 255, 255, 255, 127);
+            imagefilledrectangle($dst, 0, 0, $newW, $newH, $transparent);
+        }
+
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+        match ($imgType) {
+            IMAGETYPE_PNG  => imagepng($dst, $filePath, 6),
+            IMAGETYPE_WEBP => function_exists('imagewebp') ? imagewebp($dst, $filePath, 88) : imagejpeg($dst, $filePath, 88),
+            default        => imagejpeg($dst, $filePath, 88),
+        };
+
+        imagedestroy($src);
+        imagedestroy($dst);
+    }
+
+    private function createGdImageFromFile(string $filePath, int $imgType)
+    {
+        return match ($imgType) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($filePath),
+            IMAGETYPE_PNG  => @imagecreatefrompng($filePath),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($filePath) : null,
+            default        => null,
+        };
+    }
+
+    private function fixJpegOrientation($img, string $filePath)
+    {
+        $exif = @exif_read_data($filePath);
+        if (!empty($exif['Orientation'])) {
+            return match ((int)$exif['Orientation']) {
+                3 => imagerotate($img, 180, 0),
+                6 => imagerotate($img, -90, 0),
+                8 => imagerotate($img, 90, 0),
+                default => $img,
+            };
+        }
+        return $img;
     }
 }
