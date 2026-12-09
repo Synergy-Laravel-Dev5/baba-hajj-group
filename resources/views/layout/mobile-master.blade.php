@@ -312,10 +312,10 @@
 
                         <li class="menu-title text-muted text-uppercase fs-11 px-3 py-2 mt-2">Packages & Offerings</li>
 
-                        <li class="menu-item {{ (request()->routeIs('package.*') && request('package') == 'hajj') ? 'menuitem-active' : '' }}">
-                            <a href="{{ route('package.index', ['package' => 'hajj']) }}"
+                        <li class="menu-item {{ request()->routeIs('mobile-ops.hajj-packages.*') ? 'menuitem-active' : '' }}">
+                            <a href="{{ route('mobile-ops.hajj-packages.index') }}"
                                 class="menu-link py-2 px-3 d-flex align-items-center gap-2">
-                                <i class="mdi mdi-kaaba fs-18 text-warning"></i>
+                                <i class="mdi mdi-star-crescent fs-18 text-warning"></i>
                                 <span>Hajj Packages</span>
                             </a>
                         </li>

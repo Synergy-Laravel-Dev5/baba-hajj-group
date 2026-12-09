@@ -278,7 +278,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('edit/{id}',     'edit')->name('invoice.edit');
                 Route::put('update/{id}',   'update')->name('invoice.update');
                 Route::post('payment/{id}', 'recordPayment')->name('invoice.payment');
-                Route::delete('delete/{id}','destroy')->name('invoice.delete');
+                Route::delete('delete/{id}', 'destroy')->name('invoice.delete');
             });
 
         Route::controller(BankController::class)
@@ -655,6 +655,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/visa-inquiries/{id}', [VisaInquiryController::class, 'show'])->name('visa-inquiries.show');
             Route::post('/visa-inquiries/{id}/status', [VisaInquiryController::class, 'updateStatus'])->name('visa-inquiries.status');
             Route::delete('/visa-inquiries/{id}', [VisaInquiryController::class, 'destroy'])->name('visa-inquiries.destroy');
+
+            // Hajj Package Module (Mobile Ops Mode)
+            Route::get('/hajj-packages', [App\Http\Controllers\MobileOps\HajjPackageController::class, 'index'])->name('hajj-packages.index');
+            Route::get('/hajj-packages/create', [App\Http\Controllers\MobileOps\HajjPackageController::class, 'create'])->name('hajj-packages.create');
+            Route::get('/hajj-packages/{id}/edit', [App\Http\Controllers\MobileOps\HajjPackageController::class, 'edit'])->name('hajj-packages.edit');
+            Route::delete('/hajj-packages/{id}', [App\Http\Controllers\MobileOps\HajjPackageController::class, 'destroy'])->name('hajj-packages.destroy');
+            Route::get('/hajj-packages/trash', [App\Http\Controllers\MobileOps\HajjPackageController::class, 'trash'])->name('hajj-packages.trash');
+            Route::post('/hajj-packages/{id}/restore', [App\Http\Controllers\MobileOps\HajjPackageController::class, 'restore'])->name('hajj-packages.restore');
 
             // Umrah Package Module
             Route::get('/umrah-packages', [UmrahPackageController::class, 'index'])->name('umrah-packages.index');

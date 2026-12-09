@@ -27,6 +27,11 @@
                 <i class="mdi mdi-account-group text-primary"></i>
                 <span>App Users ({{ $stats['app_users_total'] ?? 0 }})</span>
             </a>
+            <a href="{{ route('mobile-ops.api-docs') }}"
+                class="btn btn-sm btn-white border shadow-sm px-3 d-flex align-items-center gap-1">
+                <i class="mdi mdi-api text-success"></i>
+                <span>API Docs</span>
+            </a>
             <a href="{{ route('mobile-ops.inquiries.index') }}"
                 class="btn btn-sm btn-white border shadow-sm px-3 d-flex align-items-center gap-1">
                 <i class="mdi mdi-email-fast-outline text-primary"></i>
@@ -74,7 +79,7 @@
                         <span class="text-muted fs-12 fw-semibold text-uppercase">Hajj & Umrah Packages</span>
                         <div class="avatar-xs rounded bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
                             style="width: 32px; height: 32px;">
-                            <i class="mdi mdi-kaaba fs-18 text-warning"></i>
+                            <i class="mdi mdi-star-crescent fs-18 text-warning"></i>
                         </div>
                     </div>
                     <div class="d-flex align-items-baseline gap-2 mb-2">
@@ -205,7 +210,12 @@
                         <p class="text-muted fs-12 mb-0">Latest package inquiries submitted through the guest mobile
                             application.</p>
                     </div>
-                    <a href="{{ route('mobile-ops.inquiries.index') }}"
+                    <a href="{{ route('mobile-ops.api-docs') }}"
+                class="btn btn-sm btn-white border shadow-sm px-3 d-flex align-items-center gap-1">
+                <i class="mdi mdi-api text-success"></i>
+                <span>API Docs</span>
+            </a>
+            <a href="{{ route('mobile-ops.inquiries.index') }}"
                         class="btn btn-sm btn-light border px-2 py-1 fs-12">
                         View All
                     </a>
@@ -253,7 +263,12 @@
                                             {{ $inq->created_at->diffForHumans() }}
                                         </td>
                                         <td class="text-end pe-3">
-                                            <a href="{{ route('mobile-ops.inquiries.index') }}"
+                                            <a href="{{ route('mobile-ops.api-docs') }}"
+                class="btn btn-sm btn-white border shadow-sm px-3 d-flex align-items-center gap-1">
+                <i class="mdi mdi-api text-success"></i>
+                <span>API Docs</span>
+            </a>
+            <a href="{{ route('mobile-ops.inquiries.index') }}"
                                                 class="btn btn-xs btn-outline-primary py-1 px-2 fs-11">
                                                 <i class="mdi mdi-arrow-right"></i>
                                             </a>
@@ -338,12 +353,12 @@
                                 <i class="mdi mdi-chevron-right text-muted fs-18"></i>
                             </a>
 
-                            <a href="{{ route('package.index', ['package' => 'hajj']) }}"
+                            <a href="{{ route('mobile-ops.hajj-packages.index') }}"
                                 class="d-flex align-items-center justify-content-between p-2 rounded border bg-light-subtle text-decoration-none hover-shadow">
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="avatar-xs rounded bg-warning-subtle text-warning d-flex align-items-center justify-content-center"
                                         style="width: 32px; height: 32px;">
-                                        <i class="mdi mdi-kaaba fs-16"></i>
+                                        <i class="mdi mdi-star-crescent fs-16"></i>
                                     </div>
                                     <div>
                                         <div class="fw-semibold text-dark fs-13">Hajj Packages</div>

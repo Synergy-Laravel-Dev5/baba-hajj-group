@@ -43,6 +43,46 @@
                 </div>
             </div>
         </div>
+
+        <!-- 6. In-App Notifications -->
+        <div class="accordion-item border-0 shadow-sm mb-0 rounded overflow-hidden">
+            <h2 class="accordion-header" id="headingNotifications">
+                <button class="accordion-button collapsed fw-bold fs-15 text-dark bg-white" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#collapseNotifications">
+                    <i class="mdi mdi-bell-ring-outline text-primary me-2 fs-18"></i> 6. In-App Notifications
+                </button>
+            </h2>
+            <div id="collapseNotifications" class="accordion-collapse collapse">
+                <div class="accordion-body p-4 bg-light">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-3 bg-white border rounded h-100">
+                                <span class="badge bg-primary mb-1">GET</span>
+                                <span class="badge bg-warning text-dark border mb-1">Auth Required</span>
+                                <h6><code>/api/app/notifications</code></h6>
+                                <p class="fs-12 text-muted mb-0">Lists user notifications (booking updates, confirmations, admin messages) + unread count.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-white border rounded h-100">
+                                <span class="badge bg-success mb-1">POST</span>
+                                <span class="badge bg-warning text-dark border mb-1">Auth Required</span>
+                                <h6><code>/api/app/notifications/{id}/read</code></h6>
+                                <p class="fs-12 text-muted mb-0">Marks a single notification as read.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-white border rounded h-100">
+                                <span class="badge bg-success mb-1">POST</span>
+                                <span class="badge bg-warning text-dark border mb-1">Auth Required</span>
+                                <h6><code>/api/app/notifications/read-all</code></h6>
+                                <p class="fs-12 text-muted mb-0">Marks all notifications as read for the authenticated user.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- API Modules Accordion -->
@@ -119,7 +159,7 @@
                     </div>
 
                     <!-- Profile -->
-                    <div class="card border mb-0">
+                    <div class="card border mb-3">
                         <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
                             <div>
                                 <span class="badge bg-primary me-2 px-2 py-1">GET</span>
@@ -130,6 +170,28 @@
                         <div class="card-body p-3">
                             <p class="fs-12 text-muted mb-0">Returns current logged-in user profile, unread chat count, and
                                 notifications count.</p>
+                        </div>
+                    </div>
+
+                    <!-- Update Profile, Change Password & Logout -->
+                    <div class="card border mb-0">
+                        <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="badge bg-success me-2 px-2 py-1">POST</span>
+                                <code class="fs-13 text-dark fw-bold">/api/app/auth/profile</code>
+                                <span class="text-muted mx-1">|</span>
+                                <code class="fs-13 text-dark fw-bold">/api/app/auth/change-password</code>
+                                <span class="text-muted mx-1">|</span>
+                                <code class="fs-13 text-dark fw-bold">/api/app/auth/logout</code>
+                            </div>
+                            <span class="badge bg-warning text-dark border">Auth Required</span>
+                        </div>
+                        <div class="card-body p-3">
+                            <ul class="fs-12 mb-0 ps-3">
+                                <li><code>POST /api/app/auth/profile</code> — Update <code>name</code>, <code>email</code>, <code>city</code>, <code>fcm_token</code>, or upload <code>avatar</code> image.</li>
+                                <li><code>POST /api/app/auth/change-password</code> — Body: <code>current_password</code>, <code>new_password</code>, <code>new_password_confirmation</code>.</li>
+                                <li><code>POST /api/app/auth/logout</code> — Revokes the current Bearer token.</li>
+                            </ul>
                         </div>
                     </div>
                 </div>
@@ -220,11 +282,13 @@
                             <div>
                                 <span class="badge bg-primary me-2 px-2 py-1">GET</span>
                                 <code class="fs-13 text-dark fw-bold">/api/app/bookings/my</code>
+                                <span class="text-muted mx-1">|</span>
+                                <code class="fs-13 text-dark fw-bold">/api/app/bookings/{id}</code>
                             </div>
                             <span class="badge bg-warning text-dark border">Auth Required</span>
                         </div>
                         <div class="card-body p-3">
-                            <p class="fs-12 text-muted mb-0">Returns list of bookings submitted by the authenticated user
+                            <p class="fs-12 text-muted mb-0">Returns list of bookings (or single booking detail by ID) submitted by the authenticated user
                                 with real-time operational status (pending, contacted, closed/confirmed).</p>
                         </div>
                     </div>
@@ -258,7 +322,7 @@
                     </div>
 
                     <!-- Send Chat Message -->
-                    <div class="card border mb-0">
+                    <div class="card border mb-3">
                         <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
                             <div>
                                 <span class="badge bg-success me-2 px-2 py-1">POST</span>
@@ -275,12 +339,26 @@
 }</code></pre>
                         </div>
                     </div>
+
+                    <!-- Mark Chat Read -->
+                    <div class="card border mb-0">
+                        <div class="card-header bg-white py-2 d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="badge bg-success me-2 px-2 py-1">POST</span>
+                                <code class="fs-13 text-dark fw-bold">/api/app/chat/read</code>
+                            </div>
+                            <span class="badge bg-warning text-dark border">Auth Required</span>
+                        </div>
+                        <div class="card-body p-3">
+                            <p class="fs-12 text-muted mb-0">Marks all incoming admin replies as read for the authenticated app user.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
         <!-- 5. Content, Guides, Videos, Books, Duas -->
-        <div class="accordion-item border-0 shadow-sm mb-0 rounded overflow-hidden">
+        <div class="accordion-item border-0 shadow-sm mb-3 rounded overflow-hidden">
             <h2 class="accordion-header" id="headingContent">
                 <button class="accordion-button collapsed fw-bold fs-15 text-dark bg-white" type="button"
                     data-bs-toggle="collapse" data-bs-target="#collapseContent">
@@ -334,6 +412,46 @@
                                 <h6><code>/api/app/emergency-contacts</code></h6>
                                 <p class="fs-12 text-muted mb-0">Agency 24/7 helplines & Saudi emergency services numbers.
                                 </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. In-App Notifications -->
+        <div class="accordion-item border-0 shadow-sm mb-0 rounded overflow-hidden">
+            <h2 class="accordion-header" id="headingNotifications">
+                <button class="accordion-button collapsed fw-bold fs-15 text-dark bg-white" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#collapseNotifications">
+                    <i class="mdi mdi-bell-ring-outline text-primary me-2 fs-18"></i> 6. In-App Notifications
+                </button>
+            </h2>
+            <div id="collapseNotifications" class="accordion-collapse collapse">
+                <div class="accordion-body p-4 bg-light">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-3 bg-white border rounded h-100">
+                                <span class="badge bg-primary mb-1">GET</span>
+                                <span class="badge bg-warning text-dark border mb-1">Auth Required</span>
+                                <h6><code>/api/app/notifications</code></h6>
+                                <p class="fs-12 text-muted mb-0">Lists user notifications (booking updates, confirmations, admin messages) + unread count.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-white border rounded h-100">
+                                <span class="badge bg-success mb-1">POST</span>
+                                <span class="badge bg-warning text-dark border mb-1">Auth Required</span>
+                                <h6><code>/api/app/notifications/{id}/read</code></h6>
+                                <p class="fs-12 text-muted mb-0">Marks a single notification as read.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-white border rounded h-100">
+                                <span class="badge bg-success mb-1">POST</span>
+                                <span class="badge bg-warning text-dark border mb-1">Auth Required</span>
+                                <h6><code>/api/app/notifications/read-all</code></h6>
+                                <p class="fs-12 text-muted mb-0">Marks all notifications as read for the authenticated user.</p>
                             </div>
                         </div>
                     </div>

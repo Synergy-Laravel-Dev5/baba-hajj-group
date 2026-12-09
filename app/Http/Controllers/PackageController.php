@@ -159,6 +159,10 @@ class PackageController extends Controller
             return $package;
         });
 
+        if ($request->boolean('mobile_ops')) {
+            return redirect()->route('mobile-ops.hajj-packages.index')->with('success', 'Hajj Package created successfully.');
+        }
+
         return redirect()->route('package.show', $package->id)->with('success', 'Package created successfully.');
     }
     public function edit($id)
@@ -252,6 +256,10 @@ class PackageController extends Controller
 
             $this->saveRelations($request, $package, $data);
         });
+
+        if ($request->boolean('mobile_ops')) {
+            return redirect()->route('mobile-ops.hajj-packages.index')->with('success', 'Hajj Package updated successfully.');
+        }
 
         return redirect()->route('package.show', $package->id)->with('success', 'Package updated successfully.');
     }

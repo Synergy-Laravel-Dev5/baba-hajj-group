@@ -1,4 +1,4 @@
-@extends('layout.master')
+@extends($layout ?? 'layout.master')
 
 @section('title', 'Create Package')
 
@@ -20,13 +20,15 @@
         }
     </style>
 
+    @if(empty($isMobileOps))
     <div class="content-page">
         <div class="content">
             <div class="container-fluid">
+    @endif
 
                 <div class="py-3 d-flex align-items-center justify-content-between">
                     <h4 class="fs-18 fw-semibold m-0">Package / <strong>Create</strong></h4>
-                    <a href="{{ route('package.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <a href="{{ !empty($isMobileOps) ? route('mobile-ops.hajj-packages.index') : route('package.index') }}" class="btn btn-outline-secondary btn-sm">
                         <i class="mdi mdi-arrow-left me-1"></i> Back to List
                     </a>
                 </div>
@@ -43,6 +45,9 @@
 
                 <form action="{{ route('package.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
+                    @if(!empty($isMobileOps))
+                        <input type="hidden" name="mobile_ops" value="1">
+                    @endif
                     <input type="hidden" name="package[package_type]" value="hajj">
 
                     <ul class="nav nav-pills mb-3" id="packageTab" role="tablist">
@@ -550,9 +555,11 @@
                     </div>
                 </form>
 
+    @if(empty($isMobileOps))
             </div>
         </div>
     </div>
+    @endif
 
     <script>
         const allHotels = @json($hotels ?? []);
