@@ -846,13 +846,20 @@
 
                                             {{-- Action --}}
                                             <td class="text-center col-action no-print">
-                                                <div class="btn-group btn-group-sm">
-                                                    <a href="{{ route('booking.show', $b->id) }}" class="btn btn-xs btn-outline-primary py-0 px-2 fw-semibold" title="View Booking">
-                                                        <i class="mdi mdi-eye"></i>
-                                                    </a>
-                                                    <a href="{{ route('booking.voucher', $b->id) }}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2 fw-semibold" title="View Voucher">
-                                                        <i class="mdi mdi-ticket-percent-outline"></i>
-                                                    </a>
+                                                <div class="d-flex flex-column align-items-center gap-1">
+                                                    <div class="btn-group btn-group-sm">
+                                                        <a href="{{ route('booking.show', $b->id) }}" class="btn btn-xs btn-outline-primary py-0 px-2 fw-semibold" title="View Booking">
+                                                            <i class="mdi mdi-eye"></i>
+                                                        </a>
+                                                        <a href="{{ route('booking.voucher', $b->id) }}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2 fw-semibold" title="View Voucher">
+                                                            <i class="mdi mdi-ticket-percent-outline"></i>
+                                                        </a>
+                                                    </div>
+                                                    <button type="button" class="btn btn-xs btn-outline-info py-0 px-2 fw-semibold text-nowrap"
+                                                        title="Uploads Tickets (Per Pax)"
+                                                        onclick='openUploadTicketModal({{ $b->id }}, @json($b->voucher_number ?? ("Booking #" . $b->id)), @json($b->persons->map(fn($p) => trim($p->given_name . " " . $p->sur_name))->values()), {{ (int)($b->no_of_pax ?: 1) }}, @json($b->flight_persons ?? []))'>
+                                                        <i class="mdi mdi-upload me-1"></i>Uploads Tickets
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -906,6 +913,16 @@
                                                             <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5" style="font-size: 10px; font-weight: 700;">
                                                                 <i class="mdi mdi-ticket-confirmation-outline me-0.5"></i>On Ticket
                                                             </span>
+                                                        @endif
+                                                        @php
+                                                            $uploadedTicketFile = $b->flight_persons[$oIdx]['ticket_file'] ?? null;
+                                                        @endphp
+                                                        @if(!empty($uploadedTicketFile))
+                                                            <a href="{{ asset($uploadedTicketFile) }}" target="_blank"
+                                                               class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 text-decoration-none ms-1"
+                                                               style="font-size: 10px; font-weight: 700;" title="View Uploaded Ticket">
+                                                                <i class="mdi mdi-eye-outline me-0.5"></i>View Ticket
+                                                            </a>
                                                         @endif
                                                     </div>
                                                 </td>
@@ -1081,13 +1098,20 @@
 
                                                     {{-- Action --}}
                                                     <td rowspan="{{ $rowspan }}" class="text-center col-action no-print">
-                                                        <div class="btn-group btn-group-sm">
-                                                            <a href="{{ route('booking.show', $b->id) }}" class="btn btn-xs btn-outline-primary py-0 px-2 fw-semibold" title="View Booking">
-                                                                <i class="mdi mdi-eye"></i>
-                                                            </a>
-                                                            <a href="{{ route('booking.voucher', $b->id) }}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2 fw-semibold" title="View Voucher">
-                                                                <i class="mdi mdi-ticket-percent-outline"></i>
-                                                            </a>
+                                                        <div class="d-flex flex-column align-items-center gap-1">
+                                                            <div class="btn-group btn-group-sm">
+                                                                <a href="{{ route('booking.show', $b->id) }}" class="btn btn-xs btn-outline-primary py-0 px-2 fw-semibold" title="View Booking">
+                                                                    <i class="mdi mdi-eye"></i>
+                                                                </a>
+                                                                <a href="{{ route('booking.voucher', $b->id) }}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2 fw-semibold" title="View Voucher">
+                                                                    <i class="mdi mdi-ticket-percent-outline"></i>
+                                                                </a>
+                                                            </div>
+                                                            <button type="button" class="btn btn-xs btn-outline-info py-0 px-2 fw-semibold text-nowrap"
+                                                                title="Uploads Tickets (Per Pax)"
+                                                                onclick='openUploadTicketModal({{ $b->id }}, @json($b->voucher_number ?? ("Booking #" . $b->id)), @json($b->persons->map(fn($p) => trim($p->given_name . " " . $p->sur_name))->values()), {{ (int)($b->no_of_pax ?: 1) }}, @json($b->flight_persons ?? []))'>
+                                                                <i class="mdi mdi-upload me-1"></i>Uploads Tickets
+                                                            </button>
                                                         </div>
                                                     </td>
                                                 @endif
@@ -1382,5 +1406,66 @@
         }
         initCustomMultiSelect('package', 'Packages', '-- All Packages --');
     });
+
+    function openUploadTicketModal(bookingId, voucherLabel, personNames, noOfPax, flightPersons) {
+        const form = document.getElementById('uploadTicketsForm');
+        form.action = `{{ route('report.flight.upload-tickets', '__ID__') }}`.replace('__ID__', bookingId);
+        document.getElementById('uploadTicketBookingLabel').textContent = voucherLabel;
+
+        const container = document.getElementById('uploadTicketPaxList');
+        container.innerHTML = '';
+
+        const totalPax = Math.max(noOfPax || 1, Array.isArray(personNames) ? personNames.length : 0);
+        for (let i = 0; i < totalPax; i++) {
+            const fp = (Array.isArray(flightPersons) && flightPersons[i]) ? flightPersons[i] : {};
+            const name = (Array.isArray(personNames) && personNames[i]) ? personNames[i] : (fp.name || `Passenger ${i + 1}`);
+            const existingFile = fp.ticket_file ? `{{ asset('') }}${fp.ticket_file}` : '';
+
+            container.insertAdjacentHTML('beforeend', `
+                <div class="border rounded p-3 mb-2 bg-light-subtle">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="text-primary" style="font-size:13px;">
+                            <i class="mdi mdi-account-outline me-1"></i> Pax ${i + 1}: ${name}
+                        </strong>
+                        ${existingFile ? `<a href="${existingFile}" target="_blank" class="btn btn-xs btn-outline-success py-0 px-2" style="font-size:11px;"><i class="mdi mdi-file-check-outline me-1"></i>View Uploaded Ticket</a>` : '<span class="badge bg-secondary-subtle text-secondary" style="font-size:10px;">No Ticket Uploaded</span>'}
+                    </div>
+                    <input type="hidden" name="pax_names[${i}]" value="${name.replace(/"/g, '&quot;')}">
+                    <input type="file" name="tickets[${i}]" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                </div>
+            `);
+        }
+
+        const modalEl = document.getElementById('uploadTicketsModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
 </script>
+
+{{-- Upload Tickets Per Pax Modal --}}
+<div class="modal fade" id="uploadTicketsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form id="uploadTicketsForm" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-header bg-light py-2">
+                    <h5 class="modal-title fs-15 fw-bold">
+                        <i class="mdi mdi-ticket-confirmation-outline text-primary me-1"></i>
+                        Upload Passenger Tickets — <span id="uploadTicketBookingLabel" class="text-primary"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted fs-12 mb-3">Upload ticket file (PDF, JPG, PNG, WEBP) for each passenger individually:</p>
+                    <div id="uploadTicketPaxList"></div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="mdi mdi-upload me-1"></i> Save Tickets
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection

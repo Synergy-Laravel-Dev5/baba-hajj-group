@@ -429,4 +429,41 @@ class FlightReportController extends Controller
             'packageFilter'
         );
     }
+
+    public function uploadTickets(Request $request, Booking $booking)
+    {
+        $request->validate([
+            'tickets'   => 'nullable|array',
+            'tickets.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+        ]);
+
+        $flightPersons = is_array($booking->flight_persons) ? $booking->flight_persons : [];
+        $names = $request->input('pax_names', []);
+        $files = $request->file('tickets', []);
+
+        $uploadDir = public_path('uploads/tickets');
+        if (!file_exists($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        foreach ($files as $idx => $file) {
+            if ($file && $file->isValid()) {
+                $filename = 'ticket_b' . $booking->id . '_p' . $idx . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $file->move($uploadDir, $filename);
+
+                if (!isset($flightPersons[$idx]) || !is_array($flightPersons[$idx])) {
+                    $flightPersons[$idx] = [];
+                }
+                if (!empty($names[$idx])) {
+                    $flightPersons[$idx]['name'] = $names[$idx];
+                }
+                $flightPersons[$idx]['ticket_file'] = 'uploads/tickets/' . $filename;
+            }
+        }
+
+        $booking->flight_persons = array_values($flightPersons);
+        $booking->save();
+
+        return back()->with('success', 'Passenger ticket(s) uploaded successfully.');
+    }
 }
