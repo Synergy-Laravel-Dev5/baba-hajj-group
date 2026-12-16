@@ -847,9 +847,24 @@
                                 </div>
                             </div>
 
+                            {{-- CONNECTING / ADDITIONAL FLIGHT SECTORS --}}
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                                    <h6 class="text-primary mb-0 fw-bold">
+                                        <i class="mdi mdi-airplane-plus me-1"></i> Connecting / Additional Flight Sectors
+                                        <small class="text-muted fw-normal ms-2">(Optional — e.g. transit, layover, domestic legs)</small>
+                                    </h6>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="addFlightSectorBtn"
+                                        onclick="addFlightSector()">
+                                        <i class="mdi mdi-plus me-1"></i> Add Connecting Flight
+                                    </button>
+                                </div>
+                                <div id="flightSectorsList"></div>
+                            </div>
+
                             {{-- PASSENGER TICKETS --}}
                             <h6 class="text-muted border-bottom pb-2 mb-3">
-                                <i class="mdi mdi-ticket-account me-1"></i> Passenger Tickets
+                                <i class="mdi mdi-ticket-account me-1"></i> Passenger Tickets (Per Pax)
                                 <small class="text-info ms-2">(Auto-generated from No. of Pax)</small>
                             </h6>
                             <div id="flightPersonsList"></div>
@@ -3238,39 +3253,273 @@
         });
 
         // ═══════════════════════════════════════
-        // FLIGHT PERSONS
+        // CONNECTING / ADDITIONAL FLIGHT SECTORS
+        // ═══════════════════════════════════════
+        let flightSectorIdx = 0;
+        const savedFlightSectors = @json($booking->flight_sectors ?? []);
+        const savedFlightPersons = @json($booking->flight_persons ?? []);
+
+        function getAirlineOptionsHtml(selectedVal = '') {
+            const depSelect = document.getElementById('departure_airline');
+            if (!depSelect) return '<option value="">-- Select Airline --</option>';
+            let html = '';
+            Array.from(depSelect.options).forEach(opt => {
+                const sel = (opt.value && opt.value === selectedVal) ? 'selected' : '';
+                html += `<option value="${escapeHtml(opt.value)}" ${sel}>${escapeHtml(opt.textContent)}</option>`;
+            });
+            return html;
+        }
+
+        window.addFlightSector = function(data = {}) {
+            const container = document.getElementById('flightSectorsList');
+            if (!container) return;
+            const idx = flightSectorIdx++;
+            const label = data.label || 'Connecting Flight';
+            const route = data.route || '';
+            const date = data.date || '';
+            const flightNo = data.flight_no || '';
+            const time = data.time || '';
+            const airline = data.airline || '';
+            const pnr = data.pnr || '';
+
+            container.insertAdjacentHTML('beforeend', `
+            <div class="border rounded p-3 mb-3 bg-light-subtle flight-sector-card" id="flight_sector_${idx}">
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
+                    <strong class="text-primary" style="font-size:13px;">
+                        <i class="mdi mdi-airplane-clock me-1"></i> Sector #${idx + 1}
+                    </strong>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeFlightSector(${idx})">
+                        <i class="mdi mdi-close"></i> Remove
+                    </button>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" style="font-size:12px;">Sector Type</label>
+                        <select name="flight_sectors[${idx}][label]" class="form-select form-select-sm">
+                            <option value="Connecting Flight" ${label === 'Connecting Flight' ? 'selected' : ''}>Connecting Flight</option>
+                            <option value="Transit / Layover" ${label === 'Transit / Layover' ? 'selected' : ''}>Transit / Layover</option>
+                            <option value="Domestic Sector" ${label === 'Domestic Sector' ? 'selected' : ''}>Domestic Sector</option>
+                            <option value="Return Connecting" ${label === 'Return Connecting' ? 'selected' : ''}>Return Connecting</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" style="font-size:12px;">Route (From → To)</label>
+                        <input type="text" name="flight_sectors[${idx}][route]" class="form-control form-control-sm"
+                               value="${escapeHtml(route)}" placeholder="e.g. ISB → DXB → JED">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold" style="font-size:12px;">Date</label>
+                        <input type="date" name="flight_sectors[${idx}][date]" class="form-control form-control-sm" value="${escapeHtml(date)}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold" style="font-size:12px;">Flight #</label>
+                        <input type="text" name="flight_sectors[${idx}][flight_no]" class="form-control form-control-sm"
+                               value="${escapeHtml(flightNo)}" placeholder="e.g. EK-615">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold" style="font-size:12px;">Time</label>
+                        <input type="time" name="flight_sectors[${idx}][time]" class="form-control form-control-sm" value="${escapeHtml(time)}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" style="font-size:12px;">Airline</label>
+                        <select name="flight_sectors[${idx}][airline]" class="form-select form-select-sm">
+                            ${getAirlineOptionsHtml(airline)}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" style="font-size:12px;">PNR / Ticket #</label>
+                        <input type="text" name="flight_sectors[${idx}][pnr]" class="form-control form-control-sm"
+                               value="${escapeHtml(pnr)}" placeholder="e.g. PNR123">
+                    </div>
+                </div>
+            </div>`);
+        };
+
+        window.removeFlightSector = function(idx) {
+            const el = document.getElementById(`flight_sector_${idx}`);
+            if (el) el.remove();
+        };
+
+        if (Array.isArray(savedFlightSectors) && savedFlightSectors.length) {
+            savedFlightSectors.forEach(sec => addFlightSector(sec));
+        }
+
+        // ═══════════════════════════════════════
+        // FLIGHT PERSONS (PER PAX)
         // ═══════════════════════════════════════
         function syncFlightPersons() {
             const pax = parseInt(document.getElementById('no_of_pax').value) || 1;
             const list = document.getElementById('flightPersonsList');
             if (!list) return;
+
+            const prev = {};
+            list.querySelectorAll('input, select').forEach(inp => {
+                if (inp.name) {
+                    prev[inp.name] = inp.type === 'checkbox' ? inp.checked : inp.value;
+                }
+            });
+
             list.innerHTML = '';
             for (let i = 0; i < pax; i++) {
-                const personName = document.getElementById(`person_name_${i}`)?.value || `Passenger ${i + 1}`;
-                const personPass = document.getElementById(`person_passport_${i}`)?.value || '';
+                const saved = savedFlightPersons[i] || {};
+                const personName = prev[`flight_persons[${i}][name]`] ?? saved.name ?? (document.getElementById(`person_name_${i}`)?.value || `Passenger ${i + 1}`);
+                const personPass = prev[`flight_persons[${i}][passport]`] ?? saved.passport ?? (document.getElementById(`person_passport_${i}`)?.value || '');
+                const depTicket = prev[`flight_persons[${i}][ticket]`] ?? saved.ticket ?? '';
+                const retTicket = prev[`flight_persons[${i}][return_ticket]`] ?? saved.return_ticket ?? '';
+                const paxPnr = prev[`flight_persons[${i}][pnr]`] ?? saved.pnr ?? '';
+                const hasCustom = prev[`flight_persons[${i}][has_custom_flight]`] !== undefined
+                    ? !!prev[`flight_persons[${i}][has_custom_flight]`]
+                    : !!saved.has_custom_flight;
+
                 list.insertAdjacentHTML('beforeend', `
                 <div class="border rounded p-3 mb-2 bg-light-subtle">
-                    <strong class="text-primary" style="font-size:13px;">Passenger ${i + 1}: ${escapeHtml(personName)}</strong>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong class="text-primary" style="font-size:13px;">
+                            <i class="mdi mdi-account-outline me-1"></i> Pax ${i + 1}: ${escapeHtml(personName)}
+                        </strong>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch"
+                                   id="pax_custom_flight_chk_${i}"
+                                   name="flight_persons[${i}][has_custom_flight]" value="1"
+                                   ${hasCustom ? 'checked' : ''}
+                                   onchange="togglePaxCustomFlight(${i}, this.checked)">
+                            <label class="form-check-label text-muted" style="font-size:12px;" for="pax_custom_flight_chk_${i}">
+                                Different / Custom Flight
+                            </label>
+                        </div>
+                    </div>
                     <div class="row g-2 mt-1">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label" style="font-size:12px;">Passenger Name</label>
                             <input type="text" name="flight_persons[${i}][name]" class="form-control form-control-sm"
                                    value="${escapeHtml(personName)}" placeholder="Name on ticket">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-2">
                             <label class="form-label" style="font-size:12px;">Passport #</label>
                             <input type="text" name="flight_persons[${i}][passport]" class="form-control form-control-sm"
                                    value="${escapeHtml(personPass)}" placeholder="Passport #">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label" style="font-size:12px;">Ticket / Seat #</label>
+                        <div class="col-md-2">
+                            <label class="form-label" style="font-size:12px;">Departure Ticket / Seat</label>
                             <input type="text" name="flight_persons[${i}][ticket]" class="form-control form-control-sm"
-                                   placeholder="e.g. 24A">
+                                   value="${escapeHtml(depTicket)}" placeholder="e.g. 24A / TKT">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" style="font-size:12px;">Return / Connecting Ticket</label>
+                            <input type="text" name="flight_persons[${i}][return_ticket]" class="form-control form-control-sm"
+                                   value="${escapeHtml(retTicket)}" placeholder="e.g. 18C / TKT">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label" style="font-size:12px;">PNR / Ref #</label>
+                            <input type="text" name="flight_persons[${i}][pnr]" class="form-control form-control-sm"
+                                   value="${escapeHtml(paxPnr)}" placeholder="e.g. ABC123">
                         </div>
                     </div>
+
+                    {{-- CUSTOM FLIGHT FOR THIS PAX --}}
+                    <div id="pax_custom_flight_box_${i}" class="mt-3 pt-2 border-top ${hasCustom ? '' : 'd-none'}">
+                        <div class="row g-2 mb-2">
+                            <div class="col-12"><small class="fw-bold text-primary">Custom Departure (Pax ${i + 1})</small></div>
+                            <div class="col-md-2">
+                                <label class="form-label" style="font-size:11px;">Dep Date</label>
+                                <input type="date" name="flight_persons[${i}][departure_date]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][departure_date]`] ?? saved.departure_date ?? '')}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" style="font-size:11px;">Dep Flight #</label>
+                                <input type="text" name="flight_persons[${i}][departure_flight]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][departure_flight]`] ?? saved.departure_flight ?? '')}" placeholder="e.g. SV-701">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" style="font-size:11px;">Dep Time</label>
+                                <input type="time" name="flight_persons[${i}][departure_time]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][departure_time]`] ?? saved.departure_time ?? '')}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" style="font-size:11px;">Dep Airline</label>
+                                <select name="flight_persons[${i}][departure_airline]" class="form-select form-select-sm">${getAirlineOptionsHtml(prev[`flight_persons[${i}][departure_airline]`] ?? saved.departure_airline ?? '')}</select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" style="font-size:11px;">Dep PNR</label>
+                                <input type="text" name="flight_persons[${i}][departure_pnr]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][departure_pnr]`] ?? saved.departure_pnr ?? '')}" placeholder="PNR">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-12"><small class="fw-bold text-primary">Custom Return / Arrival (Pax ${i + 1})</small></div>
+                            <div class="col-md-2">
+                                <label class="form-label" style="font-size:11px;">Arr Date</label>
+                                <input type="date" name="flight_persons[${i}][arrival_date]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][arrival_date]`] ?? saved.arrival_date ?? '')}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" style="font-size:11px;">Arr Flight #</label>
+                                <input type="text" name="flight_persons[${i}][arrival_flight]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][arrival_flight]`] ?? saved.arrival_flight ?? '')}" placeholder="e.g. SV-702">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label" style="font-size:11px;">Arr Time</label>
+                                <input type="time" name="flight_persons[${i}][arrival_time]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][arrival_time]`] ?? saved.arrival_time ?? '')}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" style="font-size:11px;">Arr Airline</label>
+                                <select name="flight_persons[${i}][arrival_airline]" class="form-select form-select-sm">${getAirlineOptionsHtml(prev[`flight_persons[${i}][arrival_airline]`] ?? saved.arrival_airline ?? '')}</select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" style="font-size:11px;">Arr PNR</label>
+                                <input type="text" name="flight_persons[${i}][arrival_pnr]" class="form-control form-control-sm" value="${escapeHtml(prev[`flight_persons[${i}][arrival_pnr]`] ?? saved.arrival_pnr ?? '')}" placeholder="PNR">
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2 mb-1">
+                            <small class="fw-bold text-secondary">Connecting Flights (Pax ${i + 1})</small>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:11px;" onclick="addPaxConnectingSector(${i})">
+                                <i class="mdi mdi-plus"></i> Add Connecting
+                            </button>
+                        </div>
+                        <div id="pax_connecting_list_${i}"></div>
+                    </div>
                 </div>`);
+
+                if (Array.isArray(saved.sectors)) {
+                    saved.sectors.forEach(sec => addPaxConnectingSector(i, sec));
+                } else if (saved.sectors && typeof saved.sectors === 'object') {
+                    Object.values(saved.sectors).forEach(sec => addPaxConnectingSector(i, sec));
+                }
             }
         }
+
+        window.togglePaxCustomFlight = function(paxIdx, isChecked) {
+            const box = document.getElementById(`pax_custom_flight_box_${paxIdx}`);
+            if (box) box.classList.toggle('d-none', !isChecked);
+        };
+
+        let paxSectorCounter = 0;
+        window.addPaxConnectingSector = function(paxIdx, data = {}) {
+            const container = document.getElementById(`pax_connecting_list_${paxIdx}`);
+            if (!container) return;
+            const sIdx = paxSectorCounter++;
+            container.insertAdjacentHTML('beforeend', `
+            <div class="border rounded p-2 mb-2 bg-white" id="pax_${paxIdx}_sec_${sIdx}">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="fw-semibold text-primary">Connecting Sector</small>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" style="font-size:10px;" onclick="document.getElementById('pax_${paxIdx}_sec_${sIdx}')?.remove()">
+                        <i class="mdi mdi-close"></i>
+                    </button>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <input type="text" name="flight_persons[${paxIdx}][sectors][${sIdx}][route]" class="form-control form-control-sm" value="${escapeHtml(data.route || '')}" placeholder="Route (e.g. ISB → DXB)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" name="flight_persons[${paxIdx}][sectors][${sIdx}][date]" class="form-control form-control-sm" value="${escapeHtml(data.date || '')}">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" name="flight_persons[${paxIdx}][sectors][${sIdx}][flight_no]" class="form-control form-control-sm" value="${escapeHtml(data.flight_no || '')}" placeholder="Flight #">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="time" name="flight_persons[${paxIdx}][sectors][${sIdx}][time]" class="form-control form-control-sm" value="${escapeHtml(data.time || '')}">
+                    </div>
+                    <div class="col-md-3">
+                        <select name="flight_persons[${paxIdx}][sectors][${sIdx}][airline]" class="form-select form-select-sm">${getAirlineOptionsHtml(data.airline || '')}</select>
+                    </div>
+                </div>
+            </div>`);
+        };
+        syncFlightPersons();
 
         // ═══════════════════════════════════════
         // VISA

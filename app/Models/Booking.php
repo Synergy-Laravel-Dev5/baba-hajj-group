@@ -56,6 +56,8 @@ class Booking extends Model
         'arrival_time',
         'arrival_airline',
         'arrival_pnr',
+        'flight_sectors',
+        'flight_persons',
         'visa_passport',
         'visa_given_name',
         'visa_sur_name',
@@ -82,6 +84,8 @@ class Booking extends Model
 
     protected $casts = [
         'room_breakdown' => 'array',
+        'flight_sectors' => 'array',
+        'flight_persons' => 'array',
     ];
 
     protected static function booted()

@@ -305,10 +305,14 @@ class BookingController extends Controller
                 'total_amount'    => $total,
                 'balance'         => $balance,
                 'remarks'         => $request->remarks ?: null,
+                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
+                'flight_persons'  => array_values($request->input('flight_persons', [])),
                 'departure_date'  => !empty($request->departure_date) ? $request->departure_date : null,
                 'arrival_date'    => !empty($request->arrival_date) ? $request->arrival_date : null,
                 'departure_time'  => !empty($request->departure_time) ? $request->departure_time : null,
                 'arrival_time'    => !empty($request->arrival_time) ? $request->arrival_time : null,
+                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
+                'flight_persons'  => array_values($request->input('flight_persons', [])),
                 'visa_dob'        => !empty($request->visa_dob) ? $request->visa_dob : null,
             ]
         );
@@ -738,10 +742,14 @@ class BookingController extends Controller
                 'total_amount'    => $total,
                 'balance'         => $balance,
                 'remarks'         => $request->remarks ?: null,
+                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
+                'flight_persons'  => array_values($request->input('flight_persons', [])),
                 'departure_date'  => !empty($request->departure_date) ? $request->departure_date : null,
                 'arrival_date'    => !empty($request->arrival_date) ? $request->arrival_date : null,
                 'departure_time'  => !empty($request->departure_time) ? $request->departure_time : null,
                 'arrival_time'    => !empty($request->arrival_time) ? $request->arrival_time : null,
+                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
+                'flight_persons'  => array_values($request->input('flight_persons', [])),
                 'visa_dob'        => !empty($request->visa_dob) ? $request->visa_dob : null,
             ]
         );
