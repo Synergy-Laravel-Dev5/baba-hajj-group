@@ -56,9 +56,12 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            border-bottom: 2px solid var(--gold);
-            padding-bottom: 14px;
+            background: linear-gradient(135deg, #071018 0%, #091a22 45%, #0e2330 100%);
+            color: #ffffff;
+            padding: 18px 24px;
+            border-bottom: 4px solid var(--gold);
             margin-bottom: 14px;
+            border-radius: 6px 6px 0 0;
         }
 
         .voucher-logo-box {
@@ -91,14 +94,14 @@
 
         .company-sub-addr {
             font-size: 10.5px;
-            color: #334155;
+            color: #e2e8f0;
             line-height: 1.35;
             margin-bottom: 2px;
         }
 
         .company-contacts {
             font-size: 10.5px;
-            color: #334155;
+            color: #cbd5e1;
             line-height: 1.35;
         }
 
@@ -546,7 +549,6 @@
                     <img src="{{ asset('assets/images/logo.png') }}?v={{ time() }}" alt="Baba Hajj Group">
                 </div>
                 <div class="voucher-company-info text-start">
-                    <div class="company-title">{{ $companyName }}</div>
                     <div class="company-sub-addr">{{ $companyAddress }}</div>
                     <div class="company-contacts">{{ $companyPhone }}</div>
                     <div class="company-licence-badge">Govt. Licence No. {{ $licenceNo }} | Munazzam # 2990</div>

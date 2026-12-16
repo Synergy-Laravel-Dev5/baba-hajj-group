@@ -74,6 +74,9 @@
 
     <div class="page">
 
+        <div style="text-align: center; margin-bottom: 10px;">
+            <img src="{{ asset('assets/images/PIRWANI PNG FILE.png') }}" alt="Baba Hajj Group" style="height: 130px; width: auto; object-fit: contain;">
+        </div>
         <h3>صفحہ نمبر : 8</h3>
         <h1>اقرار نامہ</h1>
         <h3>برائے حج {{ $booking->package->gregorian_year ?? ($booking->package->year ?? date('Y')) }} ء

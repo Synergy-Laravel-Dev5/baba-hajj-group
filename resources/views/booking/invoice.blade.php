@@ -470,7 +470,6 @@
                         <img src="data:image/png;base64,{{ $invLogoBase64 }}" alt="{{ $invCompanyName }}" class="company-brand-logo">
                     @endif
                     <div>
-                        <div class="company-name">{{ $invCompanyName }}</div>
                         <div class="company-sub">VIP Hajj & Umrah Tour Management System</div>
                         <div class="company-badges">
                             <span><i class="bi bi-shield-check text-warning me-1"></i>Approved Tour Operator</span>

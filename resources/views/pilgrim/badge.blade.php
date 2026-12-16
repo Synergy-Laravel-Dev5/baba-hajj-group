@@ -69,7 +69,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             min-height: 100vh;
             padding: 24px 16px;
             color: #0f172a;
@@ -81,7 +81,7 @@
             gap: 10px;
             margin-bottom: 24px;
             flex-wrap: wrap;
-            justify-content: center;
+            justify-content: flex-start;
             background: #ffffff;
             padding: 12px 20px;
             border-radius: 12px;
@@ -176,7 +176,7 @@
             z-index: 20;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
         }
 
         .lanyard-hole-guide::after {
@@ -213,7 +213,7 @@
             padding: 3mm 3.2mm 2.5mm;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             gap: 12px;
             border-bottom: 1.5px solid #e2e8f0;
         }
@@ -230,7 +230,7 @@
             text-align: left;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
         }
 
         .badge-brand-title {
@@ -327,7 +327,7 @@
             background: #f1f5f9;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             box-shadow: 0 3px 8px rgba(0,0,0,0.15);
         }
 
@@ -335,7 +335,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             background: linear-gradient(135deg, #f8fafc, #e2e8f0);
             color: #64748b;
         }
@@ -351,7 +351,7 @@
             height: 14px;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
             font-size: 9px;
             border: 1.5px solid #ffffff;
             box-shadow: 0 1px 3px rgba(0,0,0,0.2);
@@ -361,7 +361,7 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
             overflow: hidden;
         }
 
@@ -619,10 +619,6 @@
                 @if($badgeLogoBase64)
                     <img src="data:image/png;base64,{{ $badgeLogoBase64 }}" alt="{{ $badgeCompanyName }}" class="badge-logo-img">
                 @endif
-                <div class="badge-brand-text">
-                    <div class="badge-brand-title">{{ $badgeCompanyName }}</div>
-                    <div class="badge-brand-sub">VIP HAJJ MANIFEST PORTAL</div>
-                </div>
             </div>
             <div class="badge-vip-ribbon">
                 <span class="vip-ribbon-title">
