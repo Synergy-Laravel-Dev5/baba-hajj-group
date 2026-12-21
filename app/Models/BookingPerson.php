@@ -26,6 +26,24 @@ class BookingPerson extends Model
         'phone',
         'photo',
         'ticket_status',
+        'departure_airline',
+        'departure_flight',
+        'departure_from',
+        'departure_to',
+        'departure_date',
+        'departure_time',
+        'departure_pnr',
+        'departure_ticket_file',
+        'departure_legs',
+        'arrival_airline',
+        'arrival_flight',
+        'arrival_from',
+        'arrival_to',
+        'arrival_date',
+        'arrival_time',
+        'arrival_pnr',
+        'arrival_ticket_file',
+        'arrival_legs',
         'passport_image',
         'medical_document',
         'id_document',
@@ -37,6 +55,11 @@ class BookingPerson extends Model
         'hotel_name',
         'location',
         'room_gender',
+    ];
+
+    protected $casts = [
+        'departure_legs' => 'array',
+        'arrival_legs'   => 'array',
     ];
 
     protected static function booted()

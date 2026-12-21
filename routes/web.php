@@ -555,6 +555,8 @@ Route::middleware('auth')->group(function () {
         Route::controller(FlightReportController::class)
             ->prefix('reports')->group(function () {
                 Route::get('flights', 'index')->name('report.flight');
+                Route::get('flights/search-pilgrims', 'searchPilgrims')->name('report.flight.search-pilgrims');
+                Route::post('flights/bulk-assign', 'bulkAssignFlight')->name('report.flight.bulk-assign');
                 Route::get('flights/export-pdf', 'exportPdf')->name('report.flight.export-pdf');
                 Route::get('flights/export-excel', 'exportExcel')->name('report.flight.export-excel');
                 Route::post('flights/{booking}/upload-tickets', 'uploadTickets')->name('report.flight.upload-tickets');

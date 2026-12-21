@@ -208,6 +208,9 @@
                     <p class="text-muted mb-0 small">Flight departure and return schedules, airline manifests, PNRs, ticket charges, and passenger travel logs.</p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm fw-semibold shadow-sm" onclick="openFlightAdditionModal()">
+                        <i class="mdi mdi-airplane-plus me-1"></i> Flight Addition
+                    </button>
                     <a href="{{ route('report.flight.export-excel', request()->query()) }}" 
                        class="btn btn-success btn-sm btn-export-excel" id="btnExportExcel"
                        title="Download official booking flight report as Excel spreadsheet">
@@ -917,6 +920,20 @@
                                                         @php
                                                             $uploadedTicketFile = $b->flight_persons[$oIdx]['ticket_file'] ?? null;
                                                         @endphp
+                                                        @if(!empty($person->departure_ticket_file))
+                                                            <a href="{{ asset($person->departure_ticket_file) }}" target="_blank"
+                                                               class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 text-decoration-none ms-1"
+                                                               style="font-size: 10px; font-weight: 700;" title="View Departure Ticket">
+                                                                <i class="mdi mdi-airplane-takeoff me-0.5"></i>Dep Ticket
+                                                            </a>
+                                                        @endif
+                                                        @if(!empty($person->arrival_ticket_file))
+                                                            <a href="{{ asset($person->arrival_ticket_file) }}" target="_blank"
+                                                               class="badge bg-info-subtle text-info border border-info-subtle px-1.5 py-0.5 text-decoration-none ms-1"
+                                                               style="font-size: 10px; font-weight: 700;" title="View Arrival / Return Ticket">
+                                                                <i class="mdi mdi-airplane-landing me-0.5"></i>Arr Ticket
+                                                            </a>
+                                                        @endif
                                                         @if(!empty($uploadedTicketFile))
                                                             <a href="{{ asset($uploadedTicketFile) }}" target="_blank"
                                                                class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 text-decoration-none ms-1"
@@ -958,9 +975,8 @@
                                                     {{ !empty($person->passport_expiry_date) ? \Carbon\Carbon::parse($person->passport_expiry_date)->format('d/m/Y') : '—' }}
                                                 </td>
 
-                                                {{-- Booking-level columns with rowspan --}}
+                                                {{-- Booking-level Voucher with rowspan --}}
                                                 @if ($oIdx === 0)
-                                                    {{-- Voucher & Booking # --}}
                                                     <td rowspan="{{ $rowspan }}" class="text-center col-voucher">
                                                         <a href="{{ route('booking.voucher', $b->id) }}" target="_blank" class="badge bg-primary text-white text-decoration-none px-2 py-1 fs-12">
                                                             {{ $b->voucher_number ?: ('UB' . str_pad($b->id, 6, '0', STR_PAD_LEFT)) }}
@@ -968,86 +984,131 @@
                                                         <div class="small text-muted mt-0.5">Booking #{{ $b->booking_number ?? $b->id }}</div>
                                                         <div class="badge bg-dark text-white px-2 py-0 mt-1" style="font-size: 10px;">{{ $totalPax }} Pax</div>
                                                     </td>
+                                                @endif
 
-                                                    {{-- Departure Flight --}}
-                                                    <td rowspan="{{ $rowspan }}" style="padding-left: 8px;" class="col-dep-flight">
-                                                        @if ($depDate || !empty($b->departure_flight) || !empty($b->departure_airline))
-                                                            <div class="d-flex align-items-center gap-1 flex-wrap">
-                                                                @if(!empty($b->departure_airline))
-                                                                    <span class="badge bg-dark text-white px-2 py-0.5" style="font-size: 11px;">
-                                                                        {{ $b->departure_airline }}
-                                                                    </span>
-                                                                @endif
-                                                                @if(!empty($b->departure_flight))
-                                                                    <span class="badge bg-primary text-white px-2 py-0.5 fw-bold" style="font-size: 11px;">
-                                                                        <i class="mdi mdi-airplane-takeoff me-1"></i>{{ $b->departure_flight }}
-                                                                    </span>
-                                                                @endif
-                                                            </div>
-                                                            @if(!empty($depSector))
-                                                                <div class="small fw-bold text-dark mt-1">
-                                                                    <i class="mdi mdi-map-marker-distance text-muted me-1"></i>{{ $depSector }}
-                                                                </div>
+                                                @php
+                                                    $pDepAirline = $person->departure_airline ?: $b->departure_airline;
+                                                    $pDepFlight  = $person->departure_flight ?: $b->departure_flight;
+                                                    $pDepFrom    = $person->departure_from ?: $b->departure_from;
+                                                    $pDepTo      = $person->departure_to ?: $b->departure_to;
+                                                    $pDepDate    = $person->departure_date ? \Carbon\Carbon::parse($person->departure_date) : $depDate;
+                                                    $pDepTime    = $person->departure_time ?: $b->departure_time;
+                                                    $pDepPnr     = $person->departure_pnr ?: $b->departure_pnr;
+                                                    $pDepSector  = trim(($pDepFrom ?? '') . ($pDepTo ? ' → ' . $pDepTo : ''));
+
+                                                    $pArrAirline = $person->arrival_airline ?: $b->arrival_airline;
+                                                    $pArrFlight  = $person->arrival_flight ?: $b->arrival_flight;
+                                                    $pArrFrom    = $person->arrival_from ?: $b->arrival_from;
+                                                    $pArrTo      = $person->arrival_to ?: $b->arrival_to;
+                                                    $pArrDate    = $person->arrival_date ? \Carbon\Carbon::parse($person->arrival_date) : $arrDate;
+                                                    $pArrTime    = $person->arrival_time ?: $b->arrival_time;
+                                                    $pArrPnr     = $person->arrival_pnr ?: $b->arrival_pnr;
+                                                    $pRetSector  = trim(($pArrFrom ?? '') . ($pArrTo ? ' → ' . $pArrTo : ''));
+                                                @endphp
+
+                                                {{-- Departure Flight (Per Haji with Booking fallback) --}}
+                                                <td style="padding-left: 8px;" class="col-dep-flight">
+                                                    @if ($pDepDate || !empty($pDepFlight) || !empty($pDepAirline))
+                                                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                            @if(!empty($pDepAirline))
+                                                                <span class="badge bg-dark text-white px-2 py-0.5" style="font-size: 11px;">
+                                                                    {{ $pDepAirline }}
+                                                                </span>
                                                             @endif
-                                                            <div class="small text-muted mt-0.5">
-                                                                <i class="mdi mdi-calendar text-primary me-1"></i>{{ $depDate ? $depDate->format('d M Y') : '—' }}
-                                                                @if(!empty($b->departure_time))
-                                                                    <span class="ms-1">({{ $b->departure_time }})</span>
-                                                                @endif
-                                                            </div>
-                                                        @else
-                                                            <span class="badge bg-light text-muted border">Departure Pending</span>
-                                                        @endif
-                                                    </td>
-
-                                                    {{-- Departure PNR --}}
-                                                    <td rowspan="{{ $rowspan }}" class="text-center col-dep-pnr col-hidden">
-                                                        @if(!empty($b->departure_pnr))
-                                                            <span class="badge bg-dark text-white px-2 py-1 fw-bold fs-12">{{ $b->departure_pnr }}</span>
-                                                        @else
-                                                            <span class="text-muted">—</span>
-                                                        @endif
-                                                    </td>
-
-                                                    {{-- Return Flight --}}
-                                                    <td rowspan="{{ $rowspan }}" style="padding-left: 8px;" class="col-ret-flight">
-                                                        @if ($arrDate || !empty($b->arrival_flight) || !empty($b->arrival_airline))
-                                                            <div class="d-flex align-items-center gap-1 flex-wrap">
-                                                                @if(!empty($b->arrival_airline))
-                                                                    <span class="badge bg-secondary text-white px-2 py-0.5" style="font-size: 11px;">
-                                                                        {{ $b->arrival_airline }}
-                                                                    </span>
-                                                                @endif
-                                                                @if(!empty($b->arrival_flight))
-                                                                    <span class="badge bg-success text-white px-2 py-0.5 fw-bold" style="font-size: 11px;">
-                                                                        <i class="mdi mdi-airplane-landing me-1"></i>{{ $b->arrival_flight }}
-                                                                    </span>
-                                                                @endif
-                                                            </div>
-                                                            @if(!empty($retSector))
-                                                                <div class="small fw-bold text-dark mt-1">
-                                                                    <i class="mdi mdi-map-marker-distance text-muted me-1"></i>{{ $retSector }}
-                                                                </div>
+                                                            @if(!empty($pDepFlight))
+                                                                <span class="badge bg-primary text-white px-2 py-0.5 fw-bold" style="font-size: 11px;">
+                                                                    <i class="mdi mdi-airplane-takeoff me-1"></i>{{ $pDepFlight }}
+                                                                </span>
                                                             @endif
-                                                            <div class="small text-muted mt-0.5">
-                                                                <i class="mdi mdi-calendar text-success me-1"></i>{{ $arrDate ? $arrDate->format('d M Y') : '—' }}
-                                                                @if(!empty($b->arrival_time))
-                                                                    <span class="ms-1">({{ $b->arrival_time }})</span>
-                                                                @endif
+                                                        </div>
+                                                        @if(!empty($pDepSector))
+                                                            <div class="small fw-bold text-dark mt-1">
+                                                                <i class="mdi mdi-map-marker-distance text-muted me-1"></i>{{ $pDepSector }}
                                                             </div>
-                                                        @else
-                                                            <span class="badge bg-light text-muted border">Return Pending</span>
                                                         @endif
-                                                    </td>
+                                                        <div class="small text-muted mt-0.5">
+                                                            <i class="mdi mdi-calendar text-primary me-1"></i>{{ $pDepDate ? $pDepDate->format('d M Y') : '—' }}
+                                                            @if(!empty($pDepTime))
+                                                                <span class="ms-1">({{ $pDepTime }})</span>
+                                                            @endif
+                                                        </div>
+                                                        @if(!empty($person->departure_legs) && is_array($person->departure_legs) && count($person->departure_legs) > 1)
+                                                            <div class="mt-1 pt-1 border-top">
+                                                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-1" style="font-size: 9.5px;">Connecting ({{ count($person->departure_legs) }} Legs)</span>
+                                                                @foreach($person->departure_legs as $lIdx => $leg)
+                                                                    <div class="text-dark" style="font-size: 10.5px; line-height: 1.3;">
+                                                                        <strong>L{{ $lIdx + 1 }}:</strong> {{ $leg['flight'] ?? '' }} ({{ $leg['from'] ?? '' }}→{{ $leg['to'] ?? '' }})
+                                                                        @if(!empty($leg['layover'])) <span class="text-muted">[{{ $leg['layover'] }}]</span> @endif
+                                                                    </div>
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+                                                    @else
+                                                        <span class="badge bg-light text-muted border">Departure Pending</span>
+                                                    @endif
+                                                </td>
 
-                                                    {{-- Return PNR --}}
-                                                    <td rowspan="{{ $rowspan }}" class="text-center col-ret-pnr col-hidden">
-                                                        @if(!empty($b->arrival_pnr))
-                                                            <span class="badge bg-dark text-white px-2 py-1 fw-bold fs-12">{{ $b->arrival_pnr }}</span>
-                                                        @else
-                                                            <span class="text-muted">—</span>
+                                                {{-- Departure PNR --}}
+                                                <td class="text-center col-dep-pnr col-hidden">
+                                                    @if(!empty($pDepPnr))
+                                                        <span class="badge bg-dark text-white px-2 py-1 fw-bold fs-12">{{ $pDepPnr }}</span>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
+                                                </td>
+
+                                                {{-- Return Flight (Per Haji with Booking fallback) --}}
+                                                <td style="padding-left: 8px;" class="col-ret-flight">
+                                                    @if ($pArrDate || !empty($pArrFlight) || !empty($pArrAirline))
+                                                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                            @if(!empty($pArrAirline))
+                                                                <span class="badge bg-secondary text-white px-2 py-0.5" style="font-size: 11px;">
+                                                                    {{ $pArrAirline }}
+                                                                </span>
+                                                            @endif
+                                                            @if(!empty($pArrFlight))
+                                                                <span class="badge bg-success text-white px-2 py-0.5 fw-bold" style="font-size: 11px;">
+                                                                    <i class="mdi mdi-airplane-landing me-1"></i>{{ $pArrFlight }}
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                        @if(!empty($pRetSector))
+                                                            <div class="small fw-bold text-dark mt-1">
+                                                                <i class="mdi mdi-map-marker-distance text-muted me-1"></i>{{ $pRetSector }}
+                                                            </div>
                                                         @endif
-                                                    </td>
+                                                        <div class="small text-muted mt-0.5">
+                                                            <i class="mdi mdi-calendar text-success me-1"></i>{{ $pArrDate ? $pArrDate->format('d M Y') : '—' }}
+                                                            @if(!empty($pArrTime))
+                                                                <span class="ms-1">({{ $pArrTime }})</span>
+                                                            @endif
+                                                        </div>
+                                                        @if(!empty($person->arrival_legs) && is_array($person->arrival_legs) && count($person->arrival_legs) > 1)
+                                                            <div class="mt-1 pt-1 border-top">
+                                                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-1" style="font-size: 9.5px;">Connecting ({{ count($person->arrival_legs) }} Legs)</span>
+                                                                @foreach($person->arrival_legs as $lIdx => $leg)
+                                                                    <div class="text-dark" style="font-size: 10.5px; line-height: 1.3;">
+                                                                        <strong>L{{ $lIdx + 1 }}:</strong> {{ $leg['flight'] ?? '' }} ({{ $leg['from'] ?? '' }}→{{ $leg['to'] ?? '' }})
+                                                                        @if(!empty($leg['layover'])) <span class="text-muted">[{{ $leg['layover'] }}]</span> @endif
+                                                                    </div>
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+                                                    @else
+                                                        <span class="badge bg-light text-muted border">Return Pending</span>
+                                                    @endif
+                                                </td>
+
+                                                {{-- Return PNR --}}
+                                                <td class="text-center col-ret-pnr col-hidden">
+                                                    @if(!empty($pArrPnr))
+                                                        <span class="badge bg-dark text-white px-2 py-1 fw-bold fs-12">{{ $pArrPnr }}</span>
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
+                                                </td>
+
+                                                @if ($oIdx === 0)
 
                                                     {{-- Duration --}}
                                                     <td rowspan="{{ $rowspan }}" class="text-center col-duration">
@@ -1468,4 +1529,472 @@
         </div>
     </div>
 </div>
+{{-- Flight Addition & Bulk Pilgrim Assignment Modal --}}
+<div class="modal fade" id="flightAdditionModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 1140px; width: 96%;">
+        <div class="modal-content border-0 shadow-lg" style="max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;">
+            <form id="flightAdditionForm" enctype="multipart/form-data" style="display: flex; flex-direction: column; max-height: 92vh; overflow: hidden;">
+                @csrf
+                <div class="modal-header bg-dark text-white py-2 px-3 flex-shrink-0">
+                    <h5 class="modal-title fs-15 fw-bold d-flex align-items-center gap-2">
+                        <i class="mdi mdi-airplane-plus text-warning fs-20"></i>
+                        <span>Flight Addition & Bulk Haji Assignment (Direct & Connecting Flights)</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3" style="overflow-y: auto; flex: 1 1 auto;">
+                    <div id="flightAdditionAlertBox" class="d-none mb-3"></div>
+
+                    {{-- 1. Departure & Arrival Itinerary --}}
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-6">
+                            <div class="card border border-primary-subtle bg-light-subtle h-100 mb-0">
+                                <div class="card-header bg-primary text-white py-2 px-3 d-flex align-items-center justify-content-between">
+                                    <h6 class="m-0 fs-13 fw-bold"><i class="mdi mdi-airplane-takeoff me-1"></i> 1. Departure Flight & Ticket</h6>
+                                    <button type="button" class="btn btn-xs btn-light text-primary fw-bold px-2 py-0" onclick="addFlightLeg('departure')">
+                                        <i class="mdi mdi-plus-circle me-1"></i>Connecting Flight
+                                    </button>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-md-5">
+                                            <label class="form-label fs-11 fw-bold mb-0">Departure PNR</label>
+                                            <input type="text" name="departure_pnr" class="form-control form-control-sm text-uppercase fw-bold" placeholder="e.g. ABC123">
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fs-11 fw-bold mb-0 text-primary">
+                                                <i class="mdi mdi-file-pdf-box me-1"></i>Departure Ticket File (PDF / Image)
+                                            </label>
+                                            <input type="file" name="departure_ticket" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                                        </div>
+                                    </div>
+
+                                    {{-- Departure Legs Container --}}
+                                    <div id="departureLegsContainer" class="d-flex flex-column gap-2">
+                                        <div class="p-2 bg-white border rounded flight-leg-row" data-leg="0">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="badge bg-primary-subtle text-primary fs-10 fw-bold">Leg 1 (Main Departure)</span>
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <input type="text" name="departure_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia / Emirates)">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <input type="text" name="departure_legs[0][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. SV 701)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" name="departure_legs[0][from]" class="form-control form-control-sm text-uppercase" placeholder="From (KHI)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" name="departure_legs[0][to]" class="form-control form-control-sm text-uppercase" placeholder="To (JED/DXB)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="date" name="departure_legs[0][date]" class="form-control form-control-sm" title="Departure Date">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" name="departure_legs[0][time]" class="form-control form-control-sm" placeholder="Time (02:30 AM)">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="card border border-success-subtle bg-light-subtle h-100 mb-0">
+                                <div class="card-header bg-success text-white py-2 px-3 d-flex align-items-center justify-content-between">
+                                    <h6 class="m-0 fs-13 fw-bold"><i class="mdi mdi-airplane-landing me-1"></i> 2. Arrival / Return Flight & Ticket</h6>
+                                    <button type="button" class="btn btn-xs btn-light text-success fw-bold px-2 py-0" onclick="addFlightLeg('arrival')">
+                                        <i class="mdi mdi-plus-circle me-1"></i>Connecting Flight
+                                    </button>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-md-5">
+                                            <label class="form-label fs-11 fw-bold mb-0">Return PNR</label>
+                                            <input type="text" name="arrival_pnr" class="form-control form-control-sm text-uppercase fw-bold" placeholder="e.g. XYZ789">
+                                        </div>
+                                        <div class="col-md-7">
+                                            <label class="form-label fs-11 fw-bold mb-0 text-success">
+                                                <i class="mdi mdi-file-pdf-box me-1"></i>Arrival / Return Ticket File (PDF / Image)
+                                            </label>
+                                            <input type="file" name="arrival_ticket" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                                        </div>
+                                    </div>
+
+                                    {{-- Arrival Legs Container --}}
+                                    <div id="arrivalLegsContainer" class="d-flex flex-column gap-2">
+                                        <div class="p-2 bg-white border rounded flight-leg-row" data-leg="0">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="badge bg-success-subtle text-success fs-10 fw-bold">Leg 1 (Main Return)</span>
+                                            </div>
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <input type="text" name="arrival_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia / Emirates)">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <input type="text" name="arrival_legs[0][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. SV 702)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" name="arrival_legs[0][from]" class="form-control form-control-sm text-uppercase" placeholder="From (MED)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" name="arrival_legs[0][to]" class="form-control form-control-sm text-uppercase" placeholder="To (KHI/DXB)">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="date" name="arrival_legs[0][date]" class="form-control form-control-sm" title="Return Date">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" name="arrival_legs[0][time]" class="form-control form-control-sm" placeholder="Time (11:15 PM)">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <datalist id="flightAdditionAirlines">
+                        @foreach($allAirlines as $al)
+                            <option value="{{ $al }}">
+                        @endforeach
+                    </datalist>
+
+                    {{-- 2. Select Hajis / Pilgrims by Passport # / Name / HB # --}}
+                    <div class="card border shadow-none mb-0">
+                        <div class="card-header bg-light py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <h6 class="m-0 fs-13 fw-bold text-dark">
+                                    <i class="mdi mdi-account-multiple-check text-primary me-1"></i> 3. Select Hajis / Pilgrims (Search by Passport No, Name, Hajj ID, HB #)
+                                </h6>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary px-2 py-1 fs-12" id="selectedHajisCountBadge">0 Hajis Selected</span>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2" onclick="clearSelectedHajis()">Clear All</button>
+                            </div>
+                        </div>
+                        <div class="card-body p-2">
+                            <div class="row g-2 align-items-center mb-2">
+                                <div class="col-md-5">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white"><i class="mdi mdi-passport text-primary"></i></span>
+                                        <input type="text" id="hajiSearchInput" class="form-control" placeholder="Type Passport No (e.g. AG7988741), Name, Hajj ID, HB #..." oninput="debouncedSearchHajis()">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="hajiPackageFilter" class="form-select form-select-sm" onchange="fetchHajisForFlight()">
+                                        <option value="all">All Packages</option>
+                                        @foreach($packages as $pkg)
+                                            <option value="{{ $pkg->id }}">{{ $pkg->package_title ?? $pkg->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-center justify-content-end gap-3">
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="checkbox" id="hajiOnlyUnassignedCheck" checked onchange="fetchHajisForFlight()">
+                                        <label class="form-check-label fs-12 fw-semibold" for="hajiOnlyUnassignedCheck">
+                                            Hide Already Assigned Hajis
+                                        </label>
+                                    </div>
+                                    <button type="button" class="btn btn-xs btn-outline-primary" onclick="fetchHajisForFlight()">
+                                        <i class="mdi mdi-magnify me-1"></i>Search
+                                    </button>
+                                </div>
+                            </div>
+
+                            {{-- Selected Pills Preview --}}
+                            <div id="selectedHajisPills" class="d-flex flex-wrap gap-1 mb-2 d-none" style="max-height: 70px; overflow-y: auto;"></div>
+
+                            <div class="table-responsive border rounded" style="max-height: 220px; overflow-y: auto;">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light sticky-top">
+                                        <tr class="fs-11 text-uppercase">
+                                            <th class="text-center" style="width: 38px;">
+                                                <input type="checkbox" id="selectAllVisibleHajis" class="form-check-input" onchange="toggleAllVisibleHajis(this.checked)" title="Select All Visible">
+                                            </th>
+                                            <th>Passport No</th>
+                                            <th>Pilgrim Full Name</th>
+                                            <th>Hajj ID / HB #</th>
+                                            <th>Voucher</th>
+                                            <th>Package</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hajiSearchResultsBody" class="fs-12">
+                                        <tr>
+                                            <td colspan="7" class="text-center py-4 text-muted">Loading pilgrims...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 px-3 justify-content-between flex-shrink-0 border-top">
+                    <span class="text-muted fs-12"><i class="mdi mdi-information-outline me-1"></i>Direct ya Connecting flight & Tickets ek click me assign honge.</span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-sm btn-success fw-bold px-3" id="btnSaveFlightAddition">
+                            <i class="mdi mdi-check-circle me-1"></i> Save & Assign Flight to Selected Hajis
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let depLegIndex = 1;
+    let arrLegIndex = 1;
+
+    function addFlightLeg(direction) {
+        const isDep = direction === 'departure';
+        const container = document.getElementById(isDep ? 'departureLegsContainer' : 'arrivalLegsContainer');
+        const idx = isDep ? depLegIndex++ : arrLegIndex++;
+        const prefix = isDep ? 'departure_legs' : 'arrival_legs';
+        const badgeCls = isDep ? 'bg-warning-subtle text-dark' : 'bg-warning-subtle text-dark';
+        const legCount = container.querySelectorAll('.flight-leg-row').length + 1;
+
+        const row = document.createElement('div');
+        row.className = 'p-2 bg-white border border-warning-subtle rounded flight-leg-row';
+        row.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge ${badgeCls} fs-10 fw-bold">Connecting Leg #${legCount}</span>
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1" onclick="this.closest('.flight-leg-row').remove()" title="Remove Leg">
+                    <i class="mdi mdi-close"></i> Remove
+                </button>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <input type="text" name="${prefix}[${idx}][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline">
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="${prefix}[${idx}][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. EK 803)">
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="${prefix}[${idx}][layover]" class="form-control form-control-sm" placeholder="Layover (e.g. 3h 20m)">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="${prefix}[${idx}][from]" class="form-control form-control-sm text-uppercase" placeholder="Via / From (DXB)">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="${prefix}[${idx}][to]" class="form-control form-control-sm text-uppercase" placeholder="To (JED/KHI)">
+                </div>
+                <div class="col-md-3">
+                    <input type="date" name="${prefix}[${idx}][date]" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="${prefix}[${idx}][time]" class="form-control form-control-sm" placeholder="Time">
+                </div>
+            </div>
+        `;
+        container.appendChild(row);
+    }
+    const selectedHajisMap = new Map();
+    let hajiSearchTimer = null;
+
+    function openFlightAdditionModal() {
+        document.getElementById('flightAdditionAlertBox').classList.add('d-none');
+        fetchHajisForFlight();
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('flightAdditionModal'));
+        modal.show();
+    }
+
+    function debouncedSearchHajis() {
+        clearTimeout(hajiSearchTimer);
+        hajiSearchTimer = setTimeout(fetchHajisForFlight, 280);
+    }
+
+    function fetchHajisForFlight() {
+        const q = document.getElementById('hajiSearchInput')?.value.trim() || '';
+        const pkgId = document.getElementById('hajiPackageFilter')?.value || 'all';
+        const onlyUnassigned = document.getElementById('hajiOnlyUnassignedCheck')?.checked ? '1' : '0';
+        const tbody = document.getElementById('hajiSearchResultsBody');
+
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted"><i class="mdi mdi-loading mdi-spin me-1"></i>Searching Hajis...</td></tr>';
+
+        const url = `{{ route('report.flight.search-pilgrims') }}?q=${encodeURIComponent(q)}&package_id=${encodeURIComponent(pkgId)}&only_unassigned=${onlyUnassigned}`;
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(r => r.json())
+            .then(res => {
+                if (!res.success || !res.data || res.data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No matching Hajis found.</td></tr>';
+                    document.getElementById('selectAllVisibleHajis').checked = false;
+                    return;
+                }
+
+                let html = '';
+                res.data.forEach(p => {
+                    const isChecked = selectedHajisMap.has(p.id) ? 'checked' : '';
+                    const rowClass = selectedHajisMap.has(p.id) ? 'table-primary' : '';
+                    const statusHtml = p.has_flight
+                        ? `<span class="badge bg-info-subtle text-info border border-info-subtle">${p.current_flight || 'Assigned'}</span>`
+                        : `<span class="badge bg-warning-subtle text-dark border border-warning-subtle">Unassigned</span>`;
+
+                    html += `
+                        <tr class="${rowClass}" style="cursor: pointer;" onclick="toggleHajiRowClick(${p.id}, event)">
+                            <td class="text-center">
+                                <input type="checkbox" class="form-check-input haji-select-cb" data-id="${p.id}"
+                                       data-name="${String(p.full_name).replace(/"/g, '&quot;')}"
+                                       data-pass="${String(p.passport_number).replace(/"/g, '&quot;')}"
+                                       ${isChecked} onclick="event.stopPropagation(); handleHajiCheckboxChange(this)">
+                            </td>
+                            <td class="font-monospace fw-bold text-primary">${p.passport_number}</td>
+                            <td class="fw-semibold text-dark">${p.full_name} <small class="text-muted">(${p.gender})</small></td>
+                            <td><span class="badge bg-light text-dark border">${p.hajj_id}</span> <span class="badge bg-dark text-white">${p.hb_number}</span></td>
+                            <td>${p.voucher_number}</td>
+                            <td><small>${p.package_name}</small></td>
+                            <td>${statusHtml}</td>
+                        </tr>`;
+                });
+                tbody.innerHTML = html;
+                syncSelectAllCheckboxState();
+            })
+            .catch(() => {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-danger">Error loading Hajis list.</td></tr>';
+            });
+    }
+
+    function toggleHajiRowClick(id, event) {
+        if (event && event.target && event.target.tagName === 'INPUT') return;
+        const cb = document.querySelector(`.haji-select-cb[data-id="${id}"]`);
+        if (cb) {
+            cb.checked = !cb.checked;
+            handleHajiCheckboxChange(cb);
+        }
+    }
+
+    function handleHajiCheckboxChange(cb) {
+        const id = parseInt(cb.getAttribute('data-id'), 10);
+        const name = cb.getAttribute('data-name');
+        const pass = cb.getAttribute('data-pass');
+        const tr = cb.closest('tr');
+
+        if (cb.checked) {
+            selectedHajisMap.set(id, { id, name, pass });
+            if (tr) tr.classList.add('table-primary');
+        } else {
+            selectedHajisMap.delete(id);
+            if (tr) tr.classList.remove('table-primary');
+        }
+        renderSelectedHajisUI();
+        syncSelectAllCheckboxState();
+    }
+
+    function toggleAllVisibleHajis(checked) {
+        document.querySelectorAll('.haji-select-cb').forEach(cb => {
+            cb.checked = checked;
+            const id = parseInt(cb.getAttribute('data-id'), 10);
+            const name = cb.getAttribute('data-name');
+            const pass = cb.getAttribute('data-pass');
+            const tr = cb.closest('tr');
+            if (checked) {
+                selectedHajisMap.set(id, { id, name, pass });
+                if (tr) tr.classList.add('table-primary');
+            } else {
+                selectedHajisMap.delete(id);
+                if (tr) tr.classList.remove('table-primary');
+            }
+        });
+        renderSelectedHajisUI();
+    }
+
+    function syncSelectAllCheckboxState() {
+        const allCbs = document.querySelectorAll('.haji-select-cb');
+        const checkedCbs = document.querySelectorAll('.haji-select-cb:checked');
+        const master = document.getElementById('selectAllVisibleHajis');
+        if (master) {
+            master.checked = allCbs.length > 0 && allCbs.length === checkedCbs.length;
+        }
+    }
+
+    function clearSelectedHajis() {
+        selectedHajisMap.clear();
+        document.querySelectorAll('.haji-select-cb').forEach(cb => {
+            cb.checked = false;
+            cb.closest('tr')?.classList.remove('table-primary');
+        });
+        renderSelectedHajisUI();
+        syncSelectAllCheckboxState();
+    }
+
+    function removeSelectedHaji(id) {
+        selectedHajisMap.delete(id);
+        const cb = document.querySelector(`.haji-select-cb[data-id="${id}"]`);
+        if (cb) {
+            cb.checked = false;
+            cb.closest('tr')?.classList.remove('table-primary');
+        }
+        renderSelectedHajisUI();
+        syncSelectAllCheckboxState();
+    }
+
+    function renderSelectedHajisUI() {
+        const count = selectedHajisMap.size;
+        document.getElementById('selectedHajisCountBadge').textContent = `${count} Haji${count === 1 ? '' : 's'} Selected`;
+        const pillsEl = document.getElementById('selectedHajisPills');
+        if (count === 0) {
+            pillsEl.classList.add('d-none');
+            pillsEl.innerHTML = '';
+            return;
+        }
+        pillsEl.classList.remove('d-none');
+        let html = '';
+        selectedHajisMap.forEach(item => {
+            html += `<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 d-inline-flex align-items-center gap-1">
+                <span>${item.name} (${item.pass})</span>
+                <i class="mdi mdi-close-circle text-danger" style="cursor:pointer;" onclick="removeSelectedHaji(${item.id})"></i>
+            </span>`;
+        });
+        pillsEl.innerHTML = html;
+    }
+
+    document.getElementById('flightAdditionForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const alertBox = document.getElementById('flightAdditionAlertBox');
+        if (selectedHajisMap.size === 0) {
+            alertBox.className = 'alert alert-danger py-2 px-3 fs-12 mb-3';
+            alertBox.textContent = 'Please select at least 1 Haji to assign this flight.';
+            return;
+        }
+
+        const btn = document.getElementById('btnSaveFlightAddition');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="mdi mdi-loading mdi-spin me-1"></i> Saving & Uploading...';
+
+        const fd = new FormData(this);
+        selectedHajisMap.forEach(item => {
+            fd.append('person_ids[]', item.id);
+        });
+
+        fetch(`{{ route('report.flight.bulk-assign') }}`, {
+            method: 'POST',
+            body: fd,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) {
+                alertBox.className = 'alert alert-success py-2 px-3 fs-12 mb-3';
+                alertBox.innerHTML = `<i class="mdi mdi-check-circle me-1"></i> ${res.message}`;
+                setTimeout(() => window.location.reload(), 800);
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                alertBox.className = 'alert alert-danger py-2 px-3 fs-12 mb-3';
+                alertBox.textContent = res.message || 'Could not assign flight.';
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            alertBox.className = 'alert alert-danger py-2 px-3 fs-12 mb-3';
+            alertBox.textContent = 'Network or validation error occurred while saving.';
+        });
+    });
+</script>
 @endsection

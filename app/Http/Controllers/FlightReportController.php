@@ -97,6 +97,20 @@ class FlightReportController extends Controller
                     $maktabStr = $b->camp ?? ($b->package?->camp_category ? 'Maktab ' . $b->package->camp_category : '—');
 
                     foreach ($persons as $p) {
+                        $pDepAirline = $p->departure_airline ?: ($b->departure_airline ?? '—');
+                        $pDepFlight  = $p->departure_flight ?: ($b->departure_flight ?? '—');
+                        $pDepFrom    = $p->departure_from ?: ($b->departure_from ?? '');
+                        $pDepTo      = $p->departure_to ?: ($b->departure_to ?? '');
+                        $pDepDate    = !empty($p->departure_date) ? date('d/m/Y', strtotime($p->departure_date)) : $depDate;
+                        $pDepPnr     = $p->departure_pnr ?: ($b->departure_pnr ?? '—');
+
+                        $pArrAirline = $p->arrival_airline ?: ($b->arrival_airline ?? '—');
+                        $pArrFlight  = $p->arrival_flight ?: ($b->arrival_flight ?? '—');
+                        $pArrFrom    = $p->arrival_from ?: ($b->arrival_from ?? '');
+                        $pArrTo      = $p->arrival_to ?: ($b->arrival_to ?? '');
+                        $pArrDate    = !empty($p->arrival_date) ? date('d/m/Y', strtotime($p->arrival_date)) : $arrDate;
+                        $pArrPnr     = $p->arrival_pnr ?: ($b->arrival_pnr ?? '—');
+
                         echo '<tr>';
                         echo '<td class="text-center">' . $sr++ . '</td>';
                         echo '<td class="text-center">' . htmlspecialchars($p->hajj_id ?? '') . '</td>';
@@ -111,16 +125,16 @@ class FlightReportController extends Controller
                         echo '<td class="text-center">' . (!empty($p->passport_expiry_date) ? date('d/m/Y', strtotime($p->passport_expiry_date)) : '') . '</td>';
                         echo '<td class="text-center fw-bold">' . htmlspecialchars($b->voucher_number ?? '') . '</td>';
                         echo '<td class="text-center">' . htmlspecialchars($b->booking_number ?? $b->id) . '</td>';
-                        echo '<td>' . htmlspecialchars($b->departure_airline ?? '—') . '</td>';
-                        echo '<td class="text-center fw-bold">' . htmlspecialchars($b->departure_flight ?? '—') . '</td>';
-                        echo '<td class="text-center">' . htmlspecialchars(($b->departure_from ?? '') . ($b->departure_to ? ' -> ' . $b->departure_to : '')) . '</td>';
-                        echo '<td class="text-center">' . $depDate . '</td>';
-                        echo '<td class="text-center fw-bold">' . htmlspecialchars($b->departure_pnr ?? '—') . '</td>';
-                        echo '<td>' . htmlspecialchars($b->arrival_airline ?? '—') . '</td>';
-                        echo '<td class="text-center fw-bold">' . htmlspecialchars($b->arrival_flight ?? '—') . '</td>';
-                        echo '<td class="text-center">' . htmlspecialchars(($b->arrival_from ?? '') . ($b->arrival_to ? ' -> ' . $b->arrival_to : '')) . '</td>';
-                        echo '<td class="text-center">' . $arrDate . '</td>';
-                        echo '<td class="text-center fw-bold">' . htmlspecialchars($b->arrival_pnr ?? '—') . '</td>';
+                        echo '<td>' . htmlspecialchars($pDepAirline) . '</td>';
+                        echo '<td class="text-center fw-bold">' . htmlspecialchars($pDepFlight) . '</td>';
+                        echo '<td class="text-center">' . htmlspecialchars($pDepFrom . ($pDepTo ? ' -> ' . $pDepTo : '')) . '</td>';
+                        echo '<td class="text-center">' . $pDepDate . '</td>';
+                        echo '<td class="text-center fw-bold">' . htmlspecialchars($pDepPnr) . '</td>';
+                        echo '<td>' . htmlspecialchars($pArrAirline) . '</td>';
+                        echo '<td class="text-center fw-bold">' . htmlspecialchars($pArrFlight) . '</td>';
+                        echo '<td class="text-center">' . htmlspecialchars($pArrFrom . ($pArrTo ? ' -> ' . $pArrTo : '')) . '</td>';
+                        echo '<td class="text-center">' . $pArrDate . '</td>';
+                        echo '<td class="text-center fw-bold">' . htmlspecialchars($pArrPnr) . '</td>';
                         echo '<td>' . htmlspecialchars($b->package->package_title ?? ($b->package->name ?? '')) . '</td>';
                         echo '<td class="text-center">' . htmlspecialchars($maktabStr) . '</td>';
                         echo '<td class="text-center">' . number_format($b->flight_charges ?? 0) . '</td>';
@@ -192,6 +206,20 @@ class FlightReportController extends Controller
             $maktabStr = $b->camp ?? ($b->package?->camp_category ? 'Maktab ' . $b->package->camp_category : '—');
 
             foreach ($persons as $p) {
+                $pDepAirline = $p->departure_airline ?: ($b->departure_airline ?? '—');
+                $pDepFlight  = $p->departure_flight ?: ($b->departure_flight ?? '—');
+                $pDepFrom    = $p->departure_from ?: ($b->departure_from ?? '');
+                $pDepTo      = $p->departure_to ?: ($b->departure_to ?? '');
+                $pDepDate    = !empty($p->departure_date) ? date('d/m/Y', strtotime($p->departure_date)) : $depDate;
+                $pDepPnr     = $p->departure_pnr ?: ($b->departure_pnr ?? '—');
+
+                $pArrAirline = $p->arrival_airline ?: ($b->arrival_airline ?? '—');
+                $pArrFlight  = $p->arrival_flight ?: ($b->arrival_flight ?? '—');
+                $pArrFrom    = $p->arrival_from ?: ($b->arrival_from ?? '');
+                $pArrTo      = $p->arrival_to ?: ($b->arrival_to ?? '');
+                $pArrDate    = !empty($p->arrival_date) ? date('d/m/Y', strtotime($p->arrival_date)) : $arrDate;
+                $pArrPnr     = $p->arrival_pnr ?: ($b->arrival_pnr ?? '—');
+
                 $sheet->setCellValue('A' . $rowIdx, $sr++);
                 $sheet->setCellValue('B' . $rowIdx, $p->hajj_id ?? '');
                 $sheet->setCellValue('C' . $rowIdx, $p->hb_number ?? '');
@@ -205,16 +233,16 @@ class FlightReportController extends Controller
                 $sheet->setCellValue('K' . $rowIdx, !empty($p->passport_expiry_date) ? date('d/m/Y', strtotime($p->passport_expiry_date)) : '');
                 $sheet->setCellValue('L' . $rowIdx, $b->voucher_number ?? '');
                 $sheet->setCellValue('M' . $rowIdx, $b->booking_number ?? $b->id);
-                $sheet->setCellValue('N' . $rowIdx, $b->departure_airline ?? '—');
-                $sheet->setCellValue('O' . $rowIdx, $b->departure_flight ?? '—');
-                $sheet->setCellValue('P' . $rowIdx, ($b->departure_from ?? '') . ($b->departure_to ? ' -> ' . $b->departure_to : ''));
-                $sheet->setCellValue('Q' . $rowIdx, $depDate);
-                $sheet->setCellValue('R' . $rowIdx, $b->departure_pnr ?? '—');
-                $sheet->setCellValue('S' . $rowIdx, $b->arrival_airline ?? '—');
-                $sheet->setCellValue('T' . $rowIdx, $b->arrival_flight ?? '—');
-                $sheet->setCellValue('U' . $rowIdx, ($b->arrival_from ?? '') . ($b->arrival_to ? ' -> ' . $b->arrival_to : ''));
-                $sheet->setCellValue('V' . $rowIdx, $arrDate);
-                $sheet->setCellValue('W' . $rowIdx, $b->arrival_pnr ?? '—');
+                $sheet->setCellValue('N' . $rowIdx, $pDepAirline);
+                $sheet->setCellValue('O' . $rowIdx, $pDepFlight);
+                $sheet->setCellValue('P' . $rowIdx, $pDepFrom . ($pDepTo ? ' -> ' . $pDepTo : ''));
+                $sheet->setCellValue('Q' . $rowIdx, $pDepDate);
+                $sheet->setCellValue('R' . $rowIdx, $pDepPnr);
+                $sheet->setCellValue('S' . $rowIdx, $pArrAirline);
+                $sheet->setCellValue('T' . $rowIdx, $pArrFlight);
+                $sheet->setCellValue('U' . $rowIdx, $pArrFrom . ($pArrTo ? ' -> ' . $pArrTo : ''));
+                $sheet->setCellValue('V' . $rowIdx, $pArrDate);
+                $sheet->setCellValue('W' . $rowIdx, $pArrPnr);
                 $sheet->setCellValue('X' . $rowIdx, $b->package->package_title ?? ($b->package->name ?? ''));
                 $sheet->setCellValue('Y' . $rowIdx, $maktabStr);
                 $sheet->setCellValue('Z' . $rowIdx, $b->flight_charges ?? 0);
@@ -465,5 +493,268 @@ class FlightReportController extends Controller
         $booking->save();
 
         return back()->with('success', 'Passenger ticket(s) uploaded successfully.');
+    }
+
+    /**
+     * Search Hajis/Pilgrims by Passport #, Name, Hajj ID, or HB # for Flight Addition modal.
+     */
+    public function searchPilgrims(Request $request)
+    {
+        $this->authorize('flight_report_view');
+
+        $q = trim($request->get('q', ''));
+        $onlyUnassigned = $request->boolean('only_unassigned', true);
+        $packageId = $request->get('package_id');
+
+        $query = BookingPerson::with(['booking.package', 'booking.client'])
+            ->whereHas('booking', function ($bq) {
+                $bq->whereNull('deleted_at')
+                   ->whereNotIn('status', ['cancelled', 'rejected']);
+            });
+
+        if ($onlyUnassigned) {
+            $query->where(function ($pq) {
+                $pq->whereNull('departure_flight')->orWhere('departure_flight', '');
+            })->where(function ($pq) {
+                $pq->whereNull('departure_pnr')->orWhere('departure_pnr', '');
+            })->where(function ($pq) {
+                $pq->whereNull('departure_ticket_file')->orWhere('departure_ticket_file', '');
+            });
+        }
+
+        if (!empty($packageId) && $packageId !== 'all') {
+            $query->whereHas('booking', fn($bq) => $bq->where('package_id', $packageId));
+        }
+
+        if ($q !== '') {
+            $term = '%' . $q . '%';
+            $query->where(function ($pq) use ($term) {
+                $pq->where('passport_number', 'LIKE', $term)
+                   ->orWhere('full_name', 'LIKE', $term)
+                   ->orWhere('given_name', 'LIKE', $term)
+                   ->orWhere('surname', 'LIKE', $term)
+                   ->orWhere('hajj_id', 'LIKE', $term)
+                   ->orWhere('hb_number', 'LIKE', $term)
+                   ->orWhereHas('booking', function ($bq) use ($term) {
+                       $bq->where('voucher_number', 'LIKE', $term)
+                          ->orWhere('booking_number', 'LIKE', $term);
+                   });
+            });
+        }
+
+        $persons = $query->orderBy('id', 'desc')->limit(100)->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $persons->map(function ($p) {
+                $hasFlight = !empty($p->departure_flight) || !empty($p->departure_pnr) || !empty($p->departure_ticket_file);
+                return [
+                    'id'              => $p->id,
+                    'booking_id'      => $p->booking_id,
+                    'full_name'       => $p->full_name,
+                    'passport_number' => $p->passport_number ?: '—',
+                    'hajj_id'         => $p->hajj_id ?: '—',
+                    'hb_number'       => $p->hb_number ?: '—',
+                    'gender'          => strtoupper($p->gender ?: '—'),
+                    'voucher_number'  => $p->booking?->voucher_number ?: ('#' . $p->booking_id),
+                    'package_name'    => $p->booking?->package?->package_title ?? ($p->booking?->package?->name ?? '—'),
+                    'has_flight'      => $hasFlight,
+                    'current_flight'  => trim(($p->departure_flight ?? '') . ' ' . ($p->departure_pnr ? '(' . $p->departure_pnr . ')' : '')),
+                ];
+            })->values(),
+        ]);
+    }
+
+    /**
+     * Bulk assign a flight itinerary + Departure/Arrival tickets to multiple selected Hajis.
+     */
+    public function bulkAssignFlight(Request $request)
+    {
+        $this->authorize('flight_report_view');
+
+        $request->validate([
+            'person_ids'        => 'required|array|min:1',
+            'person_ids.*'      => 'integer|exists:booking_persons,id',
+            'departure_airline' => 'nullable|string|max:100',
+            'departure_flight'  => 'nullable|string|max:50',
+            'departure_from'    => 'nullable|string|max:100',
+            'departure_to'      => 'nullable|string|max:100',
+            'departure_date'    => 'nullable|date',
+            'departure_time'    => 'nullable|string|max:30',
+            'departure_pnr'     => 'nullable|string|max:50',
+            'departure_legs'    => 'nullable|array',
+            'arrival_airline'   => 'nullable|string|max:100',
+            'arrival_flight'    => 'nullable|string|max:50',
+            'arrival_from'      => 'nullable|string|max:100',
+            'arrival_to'        => 'nullable|string|max:100',
+            'arrival_date'      => 'nullable|date',
+            'arrival_time'      => 'nullable|string|max:30',
+            'arrival_pnr'       => 'nullable|string|max:50',
+            'arrival_legs'      => 'nullable|array',
+            'departure_ticket'  => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'arrival_ticket'    => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+        ]);
+
+        $uploadDir = public_path('uploads/tickets');
+        if (!file_exists($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $depTicketPath = null;
+        if ($request->hasFile('departure_ticket') && $request->file('departure_ticket')->isValid()) {
+            $f = $request->file('departure_ticket');
+            $fname = 'dep_bulk_' . time() . '_' . uniqid() . '.' . $f->getClientOriginalExtension();
+            $f->move($uploadDir, $fname);
+            $depTicketPath = 'uploads/tickets/' . $fname;
+        }
+
+        $arrTicketPath = null;
+        if ($request->hasFile('arrival_ticket') && $request->file('arrival_ticket')->isValid()) {
+            $f = $request->file('arrival_ticket');
+            $fname = 'arr_bulk_' . time() . '_' . uniqid() . '.' . $f->getClientOriginalExtension();
+            $f->move($uploadDir, $fname);
+            $arrTicketPath = 'uploads/tickets/' . $fname;
+        }
+
+        $normalizeLegs = function ($rawLegs) {
+            $clean = [];
+            if (!is_array($rawLegs)) {
+                return $clean;
+            }
+            foreach ($rawLegs as $leg) {
+                if (!is_array($leg)) {
+                    continue;
+                }
+                $airline = trim((string)($leg['airline'] ?? ''));
+                $flight  = strtoupper(trim((string)($leg['flight'] ?? '')));
+                $from    = strtoupper(trim((string)($leg['from'] ?? '')));
+                $to      = strtoupper(trim((string)($leg['to'] ?? '')));
+                $date    = !empty($leg['date']) ? $leg['date'] : null;
+                $time    = trim((string)($leg['time'] ?? ''));
+                $layover = trim((string)($leg['layover'] ?? ''));
+                if ($airline !== '' || $flight !== '' || $from !== '' || $to !== '' || $date !== null) {
+                    $clean[] = [
+                        'airline' => $airline ?: null,
+                        'flight'  => $flight ?: null,
+                        'from'    => $from ?: null,
+                        'to'      => $to ?: null,
+                        'date'    => $date,
+                        'time'    => $time ?: null,
+                        'layover' => $layover ?: null,
+                    ];
+                }
+            }
+            return $clean;
+        };
+
+        $depLegs = $normalizeLegs($request->input('departure_legs', []));
+        $arrLegs = $normalizeLegs($request->input('arrival_legs', []));
+
+        $depAirline = trim((string)$request->input('departure_airline')) ?: ($depLegs[0]['airline'] ?? null);
+        $depFlight  = strtoupper(trim((string)$request->input('departure_flight'))) ?: ($depLegs[0]['flight'] ?? null);
+        $depFrom    = strtoupper(trim((string)$request->input('departure_from'))) ?: ($depLegs[0]['from'] ?? null);
+        $depTo      = strtoupper(trim((string)$request->input('departure_to'))) ?: (!empty($depLegs) ? ($depLegs[count($depLegs) - 1]['to'] ?? null) : null);
+        $depDate    = $request->input('departure_date') ?: ($depLegs[0]['date'] ?? null);
+        $depTime    = trim((string)$request->input('departure_time')) ?: ($depLegs[0]['time'] ?? null);
+
+        if (empty($depLegs) && ($depAirline || $depFlight || $depFrom || $depTo || $depDate)) {
+            $depLegs = [[
+                'airline' => $depAirline ?: null,
+                'flight'  => $depFlight ?: null,
+                'from'    => $depFrom ?: null,
+                'to'      => $depTo ?: null,
+                'date'    => $depDate ?: null,
+                'time'    => $depTime ?: null,
+                'layover' => null,
+            ]];
+        } elseif (!empty($depLegs)) {
+            $depFrom = $depLegs[0]['from'] ?? $depFrom;
+            $depTo   = $depLegs[count($depLegs) - 1]['to'] ?? $depTo;
+            if (count($depLegs) > 1) {
+                $depFlight = implode(' / ', array_filter(array_column($depLegs, 'flight'))) ?: $depFlight;
+            }
+        }
+
+        $arrAirline = trim((string)$request->input('arrival_airline')) ?: ($arrLegs[0]['airline'] ?? null);
+        $arrFlight  = strtoupper(trim((string)$request->input('arrival_flight'))) ?: ($arrLegs[0]['flight'] ?? null);
+        $arrFrom    = strtoupper(trim((string)$request->input('arrival_from'))) ?: ($arrLegs[0]['from'] ?? null);
+        $arrTo      = strtoupper(trim((string)$request->input('arrival_to'))) ?: (!empty($arrLegs) ? ($arrLegs[count($arrLegs) - 1]['to'] ?? null) : null);
+        $arrDate    = $request->input('arrival_date') ?: ($arrLegs[0]['date'] ?? null);
+        $arrTime    = trim((string)$request->input('arrival_time')) ?: ($arrLegs[0]['time'] ?? null);
+
+        if (empty($arrLegs) && ($arrAirline || $arrFlight || $arrFrom || $arrTo || $arrDate)) {
+            $arrLegs = [[
+                'airline' => $arrAirline ?: null,
+                'flight'  => $arrFlight ?: null,
+                'from'    => $arrFrom ?: null,
+                'to'      => $arrTo ?: null,
+                'date'    => $arrDate ?: null,
+                'time'    => $arrTime ?: null,
+                'layover' => null,
+            ]];
+        } elseif (!empty($arrLegs)) {
+            $arrFrom = $arrLegs[0]['from'] ?? $arrFrom;
+            $arrTo   = $arrLegs[count($arrLegs) - 1]['to'] ?? $arrTo;
+            if (count($arrLegs) > 1) {
+                $arrFlight = implode(' / ', array_filter(array_column($arrLegs, 'flight'))) ?: $arrFlight;
+            }
+        }
+
+        $updatePayload = [
+            'departure_airline' => $depAirline ?: null,
+            'departure_flight'  => $depFlight ?: null,
+            'departure_from'    => $depFrom ?: null,
+            'departure_to'      => $depTo ?: null,
+            'departure_date'    => $depDate ?: null,
+            'departure_time'    => $depTime ?: null,
+            'departure_pnr'     => strtoupper(trim((string)$request->input('departure_pnr'))) ?: null,
+            'departure_legs'    => !empty($depLegs) ? json_encode($depLegs) : null,
+            'arrival_airline'   => $arrAirline ?: null,
+            'arrival_flight'    => $arrFlight ?: null,
+            'arrival_from'      => $arrFrom ?: null,
+            'arrival_to'        => $arrTo ?: null,
+            'arrival_date'      => $arrDate ?: null,
+            'arrival_time'      => $arrTime ?: null,
+            'arrival_pnr'       => strtoupper(trim((string)$request->input('arrival_pnr'))) ?: null,
+            'arrival_legs'      => !empty($arrLegs) ? json_encode($arrLegs) : null,
+            'ticket_status'     => 'on_ticket',
+        ];
+
+        if ($depTicketPath) {
+            $updatePayload['departure_ticket_file'] = $depTicketPath;
+        }
+        if ($arrTicketPath) {
+            $updatePayload['arrival_ticket_file'] = $arrTicketPath;
+        }
+
+        $personIds = $request->input('person_ids', []);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($personIds, $updatePayload) {
+            BookingPerson::whereIn('id', $personIds)->update($updatePayload);
+
+            // Sync parent booking flight fields if empty so booking-level filters & KPIs stay accurate
+            $bookingIds = BookingPerson::whereIn('id', $personIds)->pluck('booking_id')->unique()->filter();
+            $bookings = Booking::whereIn('id', $bookingIds)->get();
+            foreach ($bookings as $b) {
+                $changed = false;
+                foreach ([
+                    'departure_airline', 'departure_flight', 'departure_from', 'departure_to', 'departure_date', 'departure_time', 'departure_pnr',
+                    'arrival_airline', 'arrival_flight', 'arrival_from', 'arrival_to', 'arrival_date', 'arrival_time', 'arrival_pnr',
+                ] as $col) {
+                    if (empty($b->$col) && !empty($updatePayload[$col])) {
+                        $b->$col = $updatePayload[$col];
+                        $changed = true;
+                    }
+                }
+                if ($changed) {
+                    $b->save();
+                }
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => count($personIds) . ' Haji(s) ko Flight Itinerary & Tickets successfully assign ho gaye hain!',
+        ]);
     }
 }
