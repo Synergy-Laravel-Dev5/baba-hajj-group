@@ -155,9 +155,9 @@
                                         value="{{ old('care_of', $booking->care_of) }}" placeholder="Guardian / Agent" required>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label">CNIC Number</label>
+                                    <label class="form-label fw-bold">CNIC Number <span class="text-danger">*</span></label>
                                     <input type="text" name="cnic" id="fill_cnic" class="form-control"
-                                        value="{{ old('cnic', $booking->cnic) }}" placeholder="Auto-filled from client">
+                                        value="{{ old('cnic', $booking->cnic) }}" placeholder="Auto-filled from client" required>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label">Phone Number</label>
@@ -578,68 +578,54 @@
                                                     </select>
                                                 </div>
                                             @endif
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Surname / Family Name</label>
-                                                <input type="text" name="persons[{{ $i }}][surname]" id="person_surname_{{ $i }}"
-                                                    class="form-control form-control-sm" placeholder="e.g. Khan"
-                                                    value="{{ $person->surname ?? '' }}" oninput="updatePersonFullName({{ $i }})">
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Given Name</label>
-                                                <input type="text" name="persons[{{ $i }}][given_name]" id="person_given_name_{{ $i }}"
-                                                    class="form-control form-control-sm" placeholder="e.g. Muhammad"
-                                                    value="{{ $person->given_name ?? '' }}" oninput="updatePersonFullName({{ $i }})">
-                                            </div>
-                                            <div class="col-md-3">
+                                            <input type="hidden" name="persons[{{ $i }}][surname]" value="{{ $person->surname ?? '' }}">
+                                            <input type="hidden" name="persons[{{ $i }}][given_name]" value="{{ $person->given_name ?? '' }}">
+                                            <input type="hidden" name="persons[{{ $i }}][father_name]" value="{{ $person->father_name ?? '' }}">
+                                            <input type="hidden" name="persons[{{ $i }}][dob]" value="{{ $person->dob ? \Carbon\Carbon::parse($person->dob)->format('Y-m-d') : '' }}">
+                                            <input type="hidden" name="persons[{{ $i }}][date_of_issue]" value="{{ $person->date_of_issue ? \Carbon\Carbon::parse($person->date_of_issue)->format('Y-m-d') : ($person->passport_issue_date ? \Carbon\Carbon::parse($person->passport_issue_date)->format('Y-m-d') : '') }}">
+                                            <input type="hidden" name="persons[{{ $i }}][passport_expiry_date]" value="{{ $person->passport_expiry_date ? \Carbon\Carbon::parse($person->passport_expiry_date)->format('Y-m-d') : '' }}">
+                                            @if(!empty($person->photo))
+                                                <input type="hidden" name="persons[{{ $i }}][existing_photo]" value="{{ $person->photo }}">
+                                            @endif
+                                            @if(!empty($person->passport_image))
+                                                <input type="hidden" name="persons[{{ $i }}][existing_passport_image]" value="{{ $person->passport_image }}">
+                                            @endif
+                                            @if(!empty($person->medical_document))
+                                                <input type="hidden" name="persons[{{ $i }}][existing_medical_document]" value="{{ $person->medical_document }}">
+                                            @endif
+                                            @if(!empty($person->id_document))
+                                                <input type="hidden" name="persons[{{ $i }}][existing_id_document]" value="{{ $person->id_document }}">
+                                            @endif
+                                            @if(!empty($person->portal_password))
+                                                <input type="hidden" name="persons[{{ $i }}][existing_portal_password]" value="{{ $person->portal_password }}">
+                                            @endif
+
+                                            <div class="col-md-4">
                                                 <label class="form-label" style="font-size:12px;">Full Name</label>
                                                 <input type="text" name="persons[{{ $i }}][full_name]" id="person_name_{{ $i }}"
                                                     class="form-control form-control-sm" placeholder="Muhammad Khan"
                                                     value="{{ $person->full_name }}" oninput="onPersonManualName({{ $i }})">
                                             </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Husband / Father Name</label>
-                                                <input type="text" name="persons[{{ $i }}][father_name]" id="person_father_name_{{ $i }}"
-                                                    class="form-control form-control-sm" placeholder="Husband or Father Name"
-                                                    value="{{ $person->father_name ?? '' }}">
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Date of Birth</label>
-                                                <input type="date" name="persons[{{ $i }}][dob]" id="person_dob_{{ $i }}"
-                                                    class="form-control form-control-sm"
-                                                    value="{{ $person->dob ? \Carbon\Carbon::parse($person->dob)->format('Y-m-d') : '' }}" onchange="syncVisas()">
-                                            </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-4">
                                                 <label class="form-label" style="font-size:12px;">Passport #</label>
                                                 <input type="text" name="persons[{{ $i }}][passport_number]" id="person_passport_{{ $i }}"
                                                     class="form-control form-control-sm" placeholder="Passport #"
                                                     value="{{ $person->passport_number }}" oninput="onPersonPassportInput({{ $i }})">
                                             </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Date of Issue</label>
-                                                <input type="date" name="persons[{{ $i }}][date_of_issue]" id="person_passport_doi_{{ $i }}"
-                                                    class="form-control form-control-sm"
-                                                    value="{{ $person->date_of_issue ? \Carbon\Carbon::parse($person->date_of_issue)->format('Y-m-d') : ($person->passport_issue_date ? \Carbon\Carbon::parse($person->passport_issue_date)->format('Y-m-d') : '') }}">
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Passport Expiry Date</label>
-                                                <input type="date" name="persons[{{ $i }}][passport_expiry_date]" id="person_passport_exp_{{ $i }}"
-                                                    class="form-control form-control-sm"
-                                                    value="{{ $person->passport_expiry_date ? \Carbon\Carbon::parse($person->passport_expiry_date)->format('Y-m-d') : '' }}">
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">CNIC</label>
+                                            <div class="col-md-4">
+                                                <label class="form-label" style="font-size:12px;">CNIC <span class="text-danger">*</span></label>
                                                 <input type="text" name="persons[{{ $i }}][cnic]" id="person_cnic_{{ $i }}"
                                                     class="form-control form-control-sm" placeholder="XXXXX-XXXXXXX-X"
-                                                    value="{{ $person->cnic ?? '' }}">
+                                                    value="{{ $person->cnic ?? '' }}" required>
                                             </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-4">
                                                 <label class="form-label" style="font-size:12px;">Gender</label>
                                                 <select name="persons[{{ $i }}][gender]" id="person_gender_{{ $i }}" class="form-select form-select-sm">
                                                     <option value="Male" {{ strtolower($person->gender ?? 'male') === 'male' ? 'selected' : '' }}>Male</option>
                                                     <option value="Female" {{ strtolower($person->gender ?? '') === 'female' ? 'selected' : '' }}>Female</option>
                                                 </select>
                                             </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-4">
                                                 <label class="form-label" style="font-size:12px;">Hajj ID</label>
                                                 <input type="text" name="persons[{{ $i }}][hajj_id]" id="person_hajj_id_{{ $i }}"
                                                     class="form-control form-control-sm" placeholder="e.g. BG001"
@@ -647,75 +633,50 @@
                                             </div>
                                             <input type="hidden" name="persons[{{ $i }}][hb_number]" id="person_hb_number_{{ $i }}"
                                                 class="person-hb-input" value="{{ $bookingHbNumber ?? ($person->hb_number ?? '') }}">
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;">Phone</label>
-                                                <input type="text" name="persons[{{ $i }}][phone]" id="person_phone_{{ $i }}"
-                                                    class="form-control form-control-sm" placeholder="+92 300 0000000"
-                                                    value="{{ $person->phone ?? '' }}">
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;"><i class="mdi mdi-camera text-primary me-1"></i>Pilgrim Photo</label>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <input type="file" name="persons[{{ $i }}][photo]" id="person_photo_{{ $i }}"
-                                                        class="form-control form-control-sm" accept="image/*" onchange="previewPersonPhoto(this, {{ $i }})">
-                                                    @if(!empty($person->photo))
-                                                        <input type="hidden" name="persons[{{ $i }}][existing_photo]" value="{{ $person->photo }}">
-                                                    @endif
-                                                    <div id="person_photo_preview_{{ $i }}" class="flex-shrink-0" style="width:34px; height:34px; border-radius:4px; border:1px solid #ced4da; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#f8f9fa;">
-                                                        @if(!empty($person->photo))
-                                                            <img src="{{ asset($person->photo) }}" style="width:100%; height:100%; object-fit:cover;">
-                                                        @else
-                                                            <i class="mdi mdi-account text-muted fs-16"></i>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
+                                            <div class="col-md-4">
                                                 <label class="form-label" style="font-size:12px;"><i class="mdi mdi-ticket-confirmation-outline text-info me-1"></i>Ticket Option</label>
                                                 <select name="persons[{{ $i }}][ticket_status]" id="person_ticket_status_{{ $i }}" class="form-select form-select-sm">
                                                     <option value="on_ticket" {{ ($person->ticket_status ?? 'on_ticket') === 'on_ticket' ? 'selected' : '' }}>On Ticket (With Ticket)</option>
                                                     <option value="without_ticket" {{ ($person->ticket_status ?? '') === 'without_ticket' ? 'selected' : '' }}>Without Ticket</option>
                                                 </select>
                                             </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;"><i class="mdi mdi-file-document-outline text-info me-1"></i>Passport Upload</label>
-                                                <div class="d-flex align-items-center gap-1">
-                                                    <input type="file" name="persons[{{ $i }}][passport_image]" id="person_passport_image_{{ $i }}" class="form-control form-control-sm" accept="image/*,.pdf">
-                                                    @if(!empty($person->passport_image))
-                                                        <input type="hidden" name="persons[{{ $i }}][existing_passport_image]" value="{{ $person->passport_image }}">
-                                                        <a href="{{ asset($person->passport_image) }}" target="_blank" class="btn btn-sm btn-outline-info flex-shrink-0 py-1 px-2" title="View Uploaded Passport">
-                                                            <i class="mdi mdi-file-eye"></i>
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;"><i class="mdi mdi-hospital-box-outline text-warning me-1"></i>Medical Report</label>
-                                                <div class="d-flex align-items-center gap-1">
-                                                    <input type="file" name="persons[{{ $i }}][medical_document]" id="person_medical_document_{{ $i }}" class="form-control form-control-sm" accept="image/*,.pdf">
-                                                    @if(!empty($person->medical_document))
-                                                        <input type="hidden" name="persons[{{ $i }}][existing_medical_document]" value="{{ $person->medical_document }}">
-                                                        <a href="{{ asset($person->medical_document) }}" target="_blank" class="btn btn-sm btn-outline-warning text-dark flex-shrink-0 py-1 px-2" title="View Medical Report">
-                                                            <i class="mdi mdi-file-eye"></i>
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;"><i class="mdi mdi-card-account-details-outline text-purple me-1"></i>ID (CNIC) Upload</label>
-                                                <div class="d-flex align-items-center gap-1">
-                                                    <input type="file" name="persons[{{ $i }}][id_document]" id="person_id_document_{{ $i }}" class="form-control form-control-sm" accept="image/*,.pdf">
-                                                    @if(!empty($person->id_document))
-                                                        <input type="hidden" name="persons[{{ $i }}][existing_id_document]" value="{{ $person->id_document }}">
-                                                        <a href="{{ asset($person->id_document) }}" target="_blank" class="btn btn-sm btn-outline-secondary flex-shrink-0 py-1 px-2" style="color:#8b5cf6;" title="View ID Document">
-                                                            <i class="mdi mdi-file-eye"></i>
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label" style="font-size:12px;"><i class="mdi mdi-lock-outline text-danger me-1"></i>Portal / Nusuk Password</label>
-                                                <input type="text" name="persons[{{ $i }}][portal_password]" id="person_portal_password_{{ $i }}" class="form-control form-control-sm font-monospace" placeholder="Password..." value="{{ old("persons.{$i}.portal_password", $person->portal_password) }}">
+
+                                            {{-- Read-only Documents Summary (uploaded from Document Upload) --}}
+                                            <div class="col-12 mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-2" style="font-size:12px;">
+                                                <span class="text-muted fw-semibold me-1"><i class="mdi mdi-folder-account-outline me-1"></i>Documents:</span>
+                                                @if(!empty($person->photo))
+                                                    <a href="{{ asset($person->photo) }}" target="_blank" class="btn btn-xs btn-outline-primary py-0 px-2" title="View Pilgrim Photo">
+                                                        <i class="mdi mdi-camera me-1"></i>Photo
+                                                    </a>
+                                                @else
+                                                    <span class="badge bg-light text-muted border">Photo: Pending</span>
+                                                @endif
+                                                @if(!empty($person->passport_image))
+                                                    <a href="{{ asset($person->passport_image) }}" target="_blank" class="btn btn-xs btn-outline-info py-0 px-2" title="View Uploaded Passport">
+                                                        <i class="mdi mdi-file-eye me-1"></i>Passport
+                                                    </a>
+                                                @else
+                                                    <span class="badge bg-light text-muted border">Passport: Pending</span>
+                                                @endif
+                                                @if(!empty($person->medical_document))
+                                                    <a href="{{ asset($person->medical_document) }}" target="_blank" class="btn btn-xs btn-outline-warning text-dark py-0 px-2" title="View Medical Report">
+                                                        <i class="mdi mdi-file-eye me-1"></i>Medical
+                                                    </a>
+                                                @else
+                                                    <span class="badge bg-light text-muted border">Medical: Pending</span>
+                                                @endif
+                                                @if(!empty($person->id_document))
+                                                    <a href="{{ asset($person->id_document) }}" target="_blank" class="btn btn-xs btn-outline-secondary py-0 px-2" title="View ID Document">
+                                                        <i class="mdi mdi-file-eye me-1"></i>ID (CNIC)
+                                                    </a>
+                                                @else
+                                                    <span class="badge bg-light text-muted border">ID (CNIC): Pending</span>
+                                                @endif
+                                                @if(!empty($person->portal_password))
+                                                    <span class="badge bg-light text-dark border font-monospace">
+                                                        <i class="mdi mdi-lock-outline text-danger me-1"></i>Portal Pass: {{ $person->portal_password }}
+                                                    </span>
+                                                @endif
                                             </div>
                                         </div>
                                     </div>
@@ -1780,6 +1741,8 @@
         // HB NUMBER SYNCHRONIZATION (Requirement #1)
         // ═══════════════════════════════════════
         let currentHbNumber = '{{ $bookingHbNumber ?? "" }}';
+        let currentNextHajjId = '{{ $nextHajjId ?? "" }}';
+        const initialPersonCount = {{ $booking->persons->count() }};
 
         function syncAllHbNumbers(val) {
             currentHbNumber = (val || '').trim();
@@ -2961,107 +2924,47 @@
                 <input type="hidden" name="persons[${idx}][room_gender]" value="">
                 <div class="row g-2">
                     ${clientDropdown}
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Surname / Family Name</label>
-                        <input type="text" name="persons[${idx}][surname]" id="person_surname_${idx}"
-                               class="form-control form-control-sm" placeholder="e.g. Khan" oninput="updatePersonFullName(${idx})">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Given Name</label>
-                        <input type="text" name="persons[${idx}][given_name]" id="person_given_name_${idx}"
-                               class="form-control form-control-sm" placeholder="e.g. Muhammad" oninput="updatePersonFullName(${idx})">
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Full Name</label>
                         <input type="text" name="persons[${idx}][full_name]" id="person_name_${idx}"
                                class="form-control form-control-sm" placeholder="Muhammad Khan" oninput="onPersonManualName(${idx})">
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Husband / Father Name</label>
-                        <input type="text" name="persons[${idx}][father_name]" id="person_father_name_${idx}"
-                               class="form-control form-control-sm" placeholder="Husband or Father Name">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Date of Birth</label>
-                        <input type="date" name="persons[${idx}][dob]" id="person_dob_${idx}"
-                               class="form-control form-control-sm" onchange="syncVisas()">
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Passport #</label>
                         <input type="text" name="persons[${idx}][passport_number]" id="person_passport_${idx}"
                                class="form-control form-control-sm" placeholder="Passport #" oninput="onPersonPassportInput(${idx})">
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Date of Issue</label>
-                        <input type="date" name="persons[${idx}][date_of_issue]" id="person_passport_doi_${idx}"
-                               class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Passport Expiry Date</label>
-                        <input type="date" name="persons[${idx}][passport_expiry_date]" id="person_passport_exp_${idx}"
-                               class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">CNIC</label>
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-size:12px;">CNIC <span class="text-danger">*</span></label>
                         <input type="text" name="persons[${idx}][cnic]" id="person_cnic_${idx}"
-                               class="form-control form-control-sm" placeholder="XXXXX-XXXXXXX-X">
+                               class="form-control form-control-sm" placeholder="XXXXX-XXXXXXX-X" required>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Gender</label>
                         <select name="persons[${idx}][gender]" id="person_gender_${idx}" class="form-select form-select-sm">
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Hajj ID</label>
                         <input type="text" name="persons[${idx}][hajj_id]" id="person_hajj_id_${idx}"
                                class="form-control form-control-sm" placeholder="e.g. BG001"
                                value="${(function() {
                                    if (!currentNextHajjId) return '';
                                    const num = parseInt(currentNextHajjId.replace(/\D/g, '')) || 1;
-                                   return 'BG' + String(num + idx).padStart(3, '0');
+                                   const offset = Math.max(0, idx - initialPersonCount);
+                                   return 'BG' + String(num + offset).padStart(3, '0');
                                })()}">
                     </div>
                     <input type="hidden" name="persons[${idx}][hb_number]" id="person_hb_number_${idx}"
                            class="person-hb-input" value="${document.getElementById('booking_code_input')?.value || currentHbNumber || ''}">
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Phone</label>
-                        <input type="text" name="persons[${idx}][phone]" id="person_phone_${idx}"
-                               class="form-control form-control-sm" placeholder="+92 300 0000000">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-camera text-primary me-1"></i>Pilgrim Photo</label>
-                        <div class="d-flex align-items-center gap-2">
-                            <input type="file" name="persons[${idx}][photo]" id="person_photo_${idx}"
-                                   class="form-control form-control-sm" accept="image/*" onchange="previewPersonPhoto(this, ${idx})">
-                            <div id="person_photo_preview_${idx}" class="flex-shrink-0" style="width:34px; height:34px; border-radius:4px; border:1px dashed #ced4da; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#f8f9fa;">
-                                <i class="mdi mdi-account text-muted fs-16"></i>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;"><i class="mdi mdi-ticket-confirmation-outline text-info me-1"></i>Ticket Option</label>
                         <select name="persons[${idx}][ticket_status]" id="person_ticket_status_${idx}" class="form-select form-select-sm">
                             <option value="on_ticket" selected>On Ticket (With Ticket)</option>
                             <option value="without_ticket">Without Ticket</option>
                         </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-file-document-outline text-info me-1"></i>Passport Upload (Scan/PDF)</label>
-                        <input type="file" name="persons[${idx}][passport_image]" id="person_passport_image_${idx}" class="form-control form-control-sm" accept="image/*,.pdf">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-hospital-box-outline text-warning me-1"></i>Medical Report (Scan/PDF)</label>
-                        <input type="file" name="persons[${idx}][medical_document]" id="person_medical_document_${idx}" class="form-control form-control-sm" accept="image/*,.pdf">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-card-account-details-outline text-purple me-1"></i>ID (CNIC) Scan/PDF</label>
-                        <input type="file" name="persons[${idx}][id_document]" id="person_id_document_${idx}" class="form-control form-control-sm" accept="image/*,.pdf">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-lock-outline text-danger me-1"></i>Portal / Nusuk Password</label>
-                        <input type="text" name="persons[${idx}][portal_password]" id="person_portal_password_${idx}" class="form-control form-control-sm font-monospace" placeholder="e.g. Nusuk@123">
                     </div>
                 </div>
             </div>`;
@@ -3101,18 +3004,16 @@
 
         function fillPersonFromClient(sel, idx) {
             const opt = sel.options[sel.selectedIndex];
-            document.getElementById(`person_passport_${idx}`).value = opt.dataset.passport || '';
-            document.getElementById(`person_cnic_${idx}`).value = opt.dataset.cnic || '';
-            document.getElementById(`person_phone_${idx}`).value = opt.dataset.phone || '';
-            if (opt.dataset.dob) document.getElementById(`person_dob_${idx}`).value = opt.dataset.dob;
-            if (opt.dataset.passportExp) document.getElementById(`person_passport_exp_${idx}`).value = opt.dataset.passportExp;
-            if (opt.dataset.surname) document.getElementById(`person_surname_${idx}`).value = opt.dataset.surname;
-            if (opt.dataset.givenName) document.getElementById(`person_given_name_${idx}`).value = opt.dataset.givenName;
+            const passEl = document.getElementById(`person_passport_${idx}`);
+            const cnicEl = document.getElementById(`person_cnic_${idx}`);
+            if (passEl) passEl.value = opt.dataset.passport || '';
+            if (cnicEl) cnicEl.value = opt.dataset.cnic || '';
 
             const id = parseInt(sel.value);
             const c = clientsData.find(x => x.id === id);
             if (c) {
-                document.getElementById(`person_name_${idx}`).value = c.name;
+                const nameEl = document.getElementById(`person_name_${idx}`);
+                if (nameEl) nameEl.value = c.name;
             }
             syncFlightPersons();
             syncVisas();
@@ -3585,16 +3486,40 @@
         // ═══════════════════════════════════════
         // NO OF PAX CHANGE
         // ═══════════════════════════════════════
-        document.getElementById('no_of_pax').addEventListener('input', function() {
-            const val = parseInt(this.value) || 1;
-            if (qurbaniOption.value !== 'not_included' && pkgQurbaniPerHeadRate > 0) {
-                qurbaniQty.value = val;
-                qurbaniCharges.value = (pkgQurbaniPerHeadRate * val).toFixed(2);
+        function handleNoOfPaxUpdate(allowShrink) {
+            const paxInput = document.getElementById('no_of_pax');
+            const raw = (paxInput.value || '').trim();
+            if (raw === '') return;
+            const parsed = parseInt(raw, 10);
+            if (isNaN(parsed) || parsed < 1) return;
+
+            if (qurbaniOption && qurbaniOption.value !== 'not_included' && pkgQurbaniPerHeadRate > 0) {
+                qurbaniQty.value = parsed;
+                qurbaniCharges.value = (pkgQurbaniPerHeadRate * parsed).toFixed(2);
             }
-            rebuildPersonsList(val);
+
+            const currentCount = document.querySelectorAll('#personsList .person-card').length;
+            if (parsed > currentCount || allowShrink) {
+                rebuildPersonsList(parsed);
+            }
+
+            const barPax = document.getElementById('bar_pax');
+            if (barPax) barPax.innerText = parsed;
+
             syncFlightPersons();
             syncVisas();
             calcTotal();
+        }
+
+        document.getElementById('no_of_pax').addEventListener('input', function() {
+            handleNoOfPaxUpdate(false);
+        });
+        document.getElementById('no_of_pax').addEventListener('change', function() {
+            if ((this.value || '').trim() === '' || (parseInt(this.value, 10) || 0) < 1) {
+                const currentCount = document.querySelectorAll('#personsList .person-card').length;
+                this.value = Math.max(1, currentCount);
+            }
+            handleNoOfPaxUpdate(true);
         });
 
         // ═══════════════════════════════════════
@@ -4097,6 +4022,17 @@
                     scrollToSection('tab-details');
                     alert('⚠️ Please enter Care Of (Guardian / Agent) before updating the booking.');
                     careOfInput.focus();
+                    return false;
+                }
+
+                // 2c. Validate CNIC (Required)
+                const cnicInput = document.getElementById('fill_cnic');
+                if (cnicInput && !cnicInput.value.trim()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    scrollToSection('tab-details');
+                    alert('⚠️ Please enter CNIC Number before updating the booking.');
+                    cnicInput.focus();
                     return false;
                 }
 

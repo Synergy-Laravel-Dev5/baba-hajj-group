@@ -211,6 +211,7 @@ class BookingController extends Controller
             'client_id'       => 'required_if:booking_for,client|nullable|exists:clients,id',
             'company_id'      => 'required_if:booking_for,company|nullable|exists:companies,id',
             'care_of'         => 'required|string|max:255',
+            'cnic'            => 'required|string|max:50',
             'no_of_pax'       => 'required|integer|min:1',
             'package_id'      => 'nullable|exists:packages,id',
             'package_type'    => 'nullable|in:umrah,hajj,other',
@@ -618,8 +619,9 @@ class BookingController extends Controller
         if ($mealPlans->isEmpty()) {
             $mealPlans = \App\Models\MealPlan::all();
         }
+        $nextHajjId = \App\Models\BookingPerson::generateNextHajjId();
 
-        return view('booking.edit', compact('booking', 'clients', 'companies', 'years', 'transactionsPaid', 'airlines', 'hotels', 'roomTypes', 'packages', 'packageType', 'bookingHbNumber', 'vehicles', 'routes', 'travelRoutes', 'mealPlans'));
+        return view('booking.edit', compact('booking', 'clients', 'companies', 'years', 'transactionsPaid', 'airlines', 'hotels', 'roomTypes', 'packages', 'packageType', 'bookingHbNumber', 'nextHajjId', 'vehicles', 'routes', 'travelRoutes', 'mealPlans'));
     }
 
     public function update(Request $request, $id)
@@ -637,6 +639,7 @@ class BookingController extends Controller
             'client_id'       => 'required_if:booking_for,client|nullable|exists:clients,id',
             'company_id'      => 'required_if:booking_for,company|nullable|exists:companies,id',
             'care_of'         => 'required|string|max:255',
+            'cnic'            => 'required|string|max:50',
             'no_of_pax'       => 'required|integer|min:1',
             'package_id'      => 'nullable|exists:packages,id',
             'package_type'    => 'nullable|in:umrah,hajj,other',

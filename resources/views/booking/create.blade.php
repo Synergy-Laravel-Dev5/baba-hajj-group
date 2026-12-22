@@ -176,9 +176,9 @@
                                     </div>
 
                                     <div class="col-md-4">
-                                        <label class="form-label">CNIC Number</label>
+                                        <label class="form-label fw-bold">CNIC Number <span class="text-danger">*</span></label>
                                         <input type="text" name="cnic" id="fill_cnic" class="form-control"
-                                            placeholder="Auto-filled from client" value="{{ old('cnic') }}">
+                                            placeholder="Auto-filled from client" required value="{{ old('cnic') }}">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">Phone Number</label>
@@ -2700,59 +2700,29 @@
                 <input type="hidden" name="persons[${idx}][room_gender]" value="">
                 <div class="row g-2">
                     ${clientDropdown}
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Surname / Family Name</label>
-                        <input type="text" name="persons[${idx}][surname]" id="person_surname_${idx}"
-                               class="form-control form-control-sm" placeholder="e.g. Khan" oninput="updatePersonFullName(${idx})">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Given Name</label>
-                        <input type="text" name="persons[${idx}][given_name]" id="person_given_name_${idx}"
-                               class="form-control form-control-sm" placeholder="e.g. Muhammad" oninput="updatePersonFullName(${idx})">
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Full Name</label>
                         <input type="text" name="persons[${idx}][full_name]" id="person_name_${idx}"
                                class="form-control form-control-sm" placeholder="Muhammad Khan" oninput="onPersonManualName(${idx})">
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Husband / Father Name</label>
-                        <input type="text" name="persons[${idx}][father_name]" id="person_father_name_${idx}"
-                               class="form-control form-control-sm" placeholder="Husband or Father Name">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Date of Birth</label>
-                        <input type="date" name="persons[${idx}][dob]" id="person_dob_${idx}"
-                               class="form-control form-control-sm" onchange="syncVisas()">
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Passport #</label>
                         <input type="text" name="persons[${idx}][passport_number]" id="person_passport_${idx}"
                                class="form-control form-control-sm" placeholder="Passport #" oninput="onPersonPassportInput(${idx})">
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Date of Issue</label>
-                        <input type="date" name="persons[${idx}][date_of_issue]" id="person_passport_doi_${idx}"
-                               class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Passport Expiry Date</label>
-                        <input type="date" name="persons[${idx}][passport_expiry_date]" id="person_passport_exp_${idx}"
-                               class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">CNIC</label>
+                    <div class="col-md-4">
+                        <label class="form-label" style="font-size:12px;">CNIC <span class="text-danger">*</span></label>
                         <input type="text" name="persons[${idx}][cnic]" id="person_cnic_${idx}"
                                class="form-control form-control-sm" placeholder="XXXXX-XXXXXXX-X">
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Gender</label>
                         <select name="persons[${idx}][gender]" id="person_gender_${idx}" class="form-select form-select-sm">
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;">Hajj ID</label>
                         <input type="text" name="persons[${idx}][hajj_id]" id="person_hajj_id_${idx}"
                                class="form-control form-control-sm" placeholder="e.g. BG001"
@@ -2764,43 +2734,12 @@
                     </div>
                     <input type="hidden" name="persons[${idx}][hb_number]" id="person_hb_number_${idx}"
                            class="person-hb-input" value="${document.getElementById('booking_code_input')?.value || currentHbNumber || ''}">
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;">Phone</label>
-                        <input type="text" name="persons[${idx}][phone]" id="person_phone_${idx}"
-                               class="form-control form-control-sm" placeholder="+92 300 0000000">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-camera text-primary me-1"></i>Pilgrim Photo</label>
-                        <div class="d-flex align-items-center gap-2">
-                            <input type="file" name="persons[${idx}][photo]" id="person_photo_${idx}"
-                                   class="form-control form-control-sm" accept="image/*" onchange="previewPersonPhoto(this, ${idx})">
-                            <div id="person_photo_preview_${idx}" class="flex-shrink-0" style="width:34px; height:34px; border-radius:4px; border:1px dashed #ced4da; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#f8f9fa;">
-                                <i class="mdi mdi-account text-muted fs-16"></i>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" style="font-size:12px;"><i class="mdi mdi-ticket-confirmation-outline text-info me-1"></i>Ticket Option</label>
                         <select name="persons[${idx}][ticket_status]" id="person_ticket_status_${idx}" class="form-select form-select-sm">
                             <option value="on_ticket" selected>On Ticket (With Ticket)</option>
                             <option value="without_ticket">Without Ticket</option>
                         </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-file-document-outline text-info me-1"></i>Passport Upload (Scan/PDF)</label>
-                        <input type="file" name="persons[${idx}][passport_image]" id="person_passport_image_${idx}" class="form-control form-control-sm" accept="image/*,.pdf">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-hospital-box-outline text-warning me-1"></i>Medical Report (Scan/PDF)</label>
-                        <input type="file" name="persons[${idx}][medical_document]" id="person_medical_document_${idx}" class="form-control form-control-sm" accept="image/*,.pdf">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-card-account-details-outline text-purple me-1"></i>ID (CNIC) Scan/PDF</label>
-                        <input type="file" name="persons[${idx}][id_document]" id="person_id_document_${idx}" class="form-control form-control-sm" accept="image/*,.pdf">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" style="font-size:12px;"><i class="mdi mdi-lock-outline text-danger me-1"></i>Portal / Nusuk Password</label>
-                        <input type="text" name="persons[${idx}][portal_password]" id="person_portal_password_${idx}" class="form-control form-control-sm font-monospace" placeholder="e.g. Nusuk@123">
                     </div>
                 </div>
             </div>`;
@@ -2841,19 +2780,16 @@
 
             function fillPersonFromClient(sel, idx) {
                 const opt = sel.options[sel.selectedIndex];
-                document.getElementById(`person_passport_${idx}`).value = opt.dataset.passport || '';
-                document.getElementById(`person_cnic_${idx}`).value = opt.dataset.cnic || '';
-                document.getElementById(`person_phone_${idx}`).value = opt.dataset.phone || '';
-                if (opt.dataset.dob) document.getElementById(`person_dob_${idx}`).value = opt.dataset.dob;
-                if (opt.dataset.passportExp) document.getElementById(`person_passport_exp_${idx}`).value = opt.dataset
-                    .passportExp;
-                if (opt.dataset.surname) document.getElementById(`person_surname_${idx}`).value = opt.dataset.surname;
-                if (opt.dataset.givenName) document.getElementById(`person_given_name_${idx}`).value = opt.dataset.givenName;
+                const passEl = document.getElementById(`person_passport_${idx}`);
+                const cnicEl = document.getElementById(`person_cnic_${idx}`);
+                if (passEl) passEl.value = opt.dataset.passport || '';
+                if (cnicEl) cnicEl.value = opt.dataset.cnic || '';
 
                 const id = parseInt(sel.value);
                 const c = clientsData.find(x => x.id === id);
                 if (c) {
-                    document.getElementById(`person_name_${idx}`).value = c.name;
+                    const nameEl = document.getElementById(`person_name_${idx}`);
+                    if (nameEl) nameEl.value = c.name;
                 }
                 syncFlightPersons();
                 syncVisas();
@@ -3877,6 +3813,20 @@
                         }
                         alert('⚠️ Please enter Care Of (Guardian / Agent) before saving the booking.');
                         careOfInput.focus();
+                        return false;
+                    }
+
+                    // 2c. Validate CNIC (Required)
+                    const cnicInput = document.getElementById('fill_cnic');
+                    if (cnicInput && !cnicInput.value.trim()) {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        const detailsTabLink = document.querySelector('a[href="#tab-details"]');
+                        if (detailsTabLink && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                            bootstrap.Tab.getOrCreateInstance(detailsTabLink).show();
+                        }
+                        alert('⚠️ Please enter CNIC Number before saving the booking.');
+                        cnicInput.focus();
                         return false;
                     }
 
