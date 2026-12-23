@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\Booking;
 use App\Models\ExpenseTransaction;
 use App\Models\Client;
-use App\Models\Invoice;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -89,17 +88,6 @@ class DashboardController extends Controller
             ? round((($clientsThisWeek - $clientsLastWeek) / $clientsLastWeek) * 100, 1)
             : 0;
 
-        $totalInvoices = Invoice::count();
-        $totalInvoicesAmount = (float) Invoice::sum('total_amount');
-        $invoicesThisWeek = Invoice::where('created_at', '>=', $weekAgo)->count();
-        $invoicesLastWeek = Invoice::whereBetween('created_at', [
-            $lastWeekStart,
-            $lastWeekEnd
-        ])->count();
-        $invoicesTrend = $invoicesLastWeek > 0
-            ? round((($invoicesThisWeek - $invoicesLastWeek) / $invoicesLastWeek) * 100, 1)
-            : 0;
-
         $baseQuery = fn() => Booking::where('package_type', $package)
             ->where('package_year', $year);
 
@@ -111,6 +99,33 @@ class DashboardController extends Controller
         if ($totalPax === 0) {
             $totalPax = (int) $baseQuery()->sum('no_of_pax');
         }
+
+        $onTicketPax = \App\Models\BookingPerson::whereHas('booking', function ($q) use ($package, $year) {
+            $q->where('package_type', $package)
+                ->where('package_year', $year);
+        })->where(function ($q) {
+            $q->where('ticket_status', 'on_ticket')
+                ->orWhereNull('ticket_status');
+        })->count();
+
+        $withoutTicketPax = \App\Models\BookingPerson::whereHas('booking', function ($q) use ($package, $year) {
+            $q->where('package_type', $package)
+                ->where('package_year', $year);
+        })->where('ticket_status', 'without_ticket')->count();
+
+        $paxThisWeek = \App\Models\BookingPerson::whereHas('booking', function ($q) use ($package, $year) {
+            $q->where('package_type', $package)
+                ->where('package_year', $year);
+        })->where('created_at', '>=', $weekAgo)->count();
+
+        $paxLastWeek = \App\Models\BookingPerson::whereHas('booking', function ($q) use ($package, $year) {
+            $q->where('package_type', $package)
+                ->where('package_year', $year);
+        })->whereBetween('created_at', [$lastWeekStart, $lastWeekEnd])->count();
+
+        $paxTrend = $paxLastWeek > 0
+            ? round((($paxThisWeek - $paxLastWeek) / $paxLastWeek) * 100, 1)
+            : 0;
 
         $bookingsThisWeek = $baseQuery()
             ->where('created_at', '>=', $weekAgo)
@@ -237,9 +252,9 @@ class DashboardController extends Controller
             'totalClients',
             'clientsTrend',
 
-            'totalInvoices',
-            'totalInvoicesAmount',
-            'invoicesTrend',
+            'onTicketPax',
+            'withoutTicketPax',
+            'paxTrend',
 
             'totalExpenses',
             'expensesTrend',

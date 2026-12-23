@@ -233,13 +233,26 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            text-decoration: none;
+            color: inherit;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
             transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+
+        .dash-stat-card.is-primary {
+            border-top: 3px solid var(--dash-accent);
+        }
+
+        .dash-stat-card.is-primary .stat-card-icon {
+            background: var(--dash-accent-subtle);
+            color: var(--dash-accent);
+            border-color: var(--dash-accent-border);
         }
 
         .dash-stat-card:hover {
             border-color: var(--dash-border-hover);
             box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            color: inherit;
         }
 
         .stat-card-header {
@@ -772,12 +785,12 @@
                         @endif
 
                         {{-- Primary Action: New Booking --}}
-                        {{-- @can('booking_create')
-                            <a href="{{ route('booking.create') }}" class="btn-dash-primary">
+                        @can('booking_create')
+                            <a href="{{ route('booking.create', ['package_type' => $package]) }}" class="btn-dash-primary">
                                 <i class="ri-add-line"></i>
                                 <span>New booking</span>
                             </a>
-                        @endcan --}}
+                        @endcan
                     </div>
                 </div>
 
@@ -788,7 +801,7 @@
 
                     {{-- Metric 1: Confirmed Bookings --}}
                     <div class="col-12 col-md-4">
-                        <div class="dash-stat-card">
+                        <a href="{{ route('booking.index', ['package' => $package]) }}" class="dash-stat-card is-primary">
                             <div>
                                 <div class="stat-card-header">
                                     <span class="stat-card-title">{{ ucfirst($package) }} bookings</span>
@@ -812,14 +825,14 @@
                                     <i class="ri-arrow-{{ $bookingsTrend >= 0 ? 'up' : 'down' }}-line"></i>
                                     {{ abs($bookingsTrend) }}% vs last month
                                 </span>
-                                <span>Confirmed files</span>
+                                <span>Confirmed files <i class="ri-arrow-right-s-line align-middle"></i></span>
                             </div>
-                        </div>
+                        </a>
                     </div>
 
                     {{-- Metric: Total Clients --}}
                     <div class="col-12 col-md-4">
-                        <div class="dash-stat-card">
+                        <a href="{{ route('client.index') }}" class="dash-stat-card">
                             <div>
                                 <div class="stat-card-header">
                                     <span class="stat-card-title">Total clients</span>
@@ -843,40 +856,46 @@
                                     <i class="ri-arrow-{{ ($clientsTrend ?? 0) >= 0 ? 'up' : 'down' }}-line"></i>
                                     {{ abs($clientsTrend ?? 0) }}% vs last month
                                 </span>
-                                <span>Active client base</span>
+                                <span>Active client base <i class="ri-arrow-right-s-line align-middle"></i></span>
                             </div>
-                        </div>
+                        </a>
                     </div>
 
-                    {{-- Metric: Total Client Invoices --}}
+                    {{-- Metric: Total Booking Pilgrims --}}
                     <div class="col-12 col-md-4">
-                        <div class="dash-stat-card">
+                        <a href="{{ route('booking.index', ['package' => $package]) }}" class="dash-stat-card">
                             <div>
                                 <div class="stat-card-header">
-                                    <span class="stat-card-title">Total client invoices</span>
+                                    <span class="stat-card-title">Total pilgrims</span>
                                     <div class="stat-card-icon">
-                                        <i class="ri-file-text-line"></i>
+                                        <i class="ri-user-follow-line"></i>
                                     </div>
                                 </div>
                                 <div class="stat-card-value-block">
                                     <div class="stat-card-value tabular-nums">
-                                        <span class="counter-number" data-target="{{ $totalInvoices ?? 0 }}">0</span>
-                                        <span class="stat-card-unit">invoices</span>
+                                        <span class="counter-number" data-target="{{ $totalPax ?? 0 }}">0</span>
+                                        <span class="stat-card-unit">pax</span>
                                     </div>
                                     <div class="stat-card-sublabel tabular-nums">
-                                        <i class="ri-money-dollar-circle-line"></i>
-                                        <span>PKR {{ number_format($totalInvoicesAmount ?? 0, 2) }} billed</span>
+                                        <i class="ri-flight-takeoff-line"></i>
+                                        <span>{{ number_format($onTicketPax ?? 0) }} on ticket &bull; {{ number_format($withoutTicketPax ?? 0) }} without ticket</span>
+                                    </div>
+                                    @php
+                                        $onTicketRate = ($totalPax ?? 0) > 0 ? min(100, round((($onTicketPax ?? 0) / $totalPax) * 100, 1)) : 0;
+                                    @endphp
+                                    <div class="recovery-track" title="{{ $onTicketRate }}% on ticket">
+                                        <div class="recovery-fill" style="width: {{ $onTicketRate }}%;"></div>
                                     </div>
                                 </div>
                             </div>
                             <div class="stat-card-footer">
-                                <span class="trend-pill {{ ($invoicesTrend ?? 0) >= 0 ? 'up' : 'down' }} tabular-nums">
-                                    <i class="ri-arrow-{{ ($invoicesTrend ?? 0) >= 0 ? 'up' : 'down' }}-line"></i>
-                                    {{ abs($invoicesTrend ?? 0) }}% vs last month
+                                <span class="trend-pill {{ ($paxTrend ?? 0) >= 0 ? 'up' : 'down' }} tabular-nums">
+                                    <i class="ri-arrow-{{ ($paxTrend ?? 0) >= 0 ? 'up' : 'down' }}-line"></i>
+                                    {{ abs($paxTrend ?? 0) }}% vs last week
                                 </span>
-                                <span>Generated billing</span>
+                                <span>{{ ucfirst($package) }} {{ $year }} <i class="ri-arrow-right-s-line align-middle"></i></span>
                             </div>
-                        </div>
+                        </a>
                     </div>
 
                     {{-- [TEMPORARILY COMMENTED CARDS - KEPT IN CODE]
@@ -1150,7 +1169,7 @@
 
                     {{-- Left 8 Cols: ApexCharts Booking Intake --}}
                     <div class="col-12 col-xl-8">
-                        <div class="dash-panel">
+                        <div class="dash-panel h-100">
                             <div class="dash-panel-header">
                                 <div class="panel-heading">
                                     <h2>{{ ucfirst($package) }} booking intake — {{ $year }}</h2>
@@ -1196,7 +1215,7 @@
 
                     {{-- Right 4 Cols: Logistics Allocations --}}
                     <div class="col-12 col-xl-4">
-                        <div class="dash-panel">
+                        <div class="dash-panel h-100">
                             <div class="dash-panel-header">
                                 <div class="panel-heading">
                                     <h2>Logistics allocations</h2>
@@ -1348,7 +1367,7 @@
                                                     substr($words[0] ?? '', 0, 1) . substr($words[1] ?? '', 0, 1),
                                                 );
                                             @endphp
-                                            <tr class="booking-row" data-client="{{ strtolower($clientName) }}">
+                                            <tr class="booking-row" data-client="{{ strtolower($clientName . ' ' . ($booking->care_of ?? '') . ' ' . $booking->id) }}">
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
                                                         <div class="avatar-initial-dash">
@@ -1364,7 +1383,7 @@
                                                                 @endif
                                                             </div>
                                                             <div style="font-size: 12px; color: var(--dash-text-muted);">
-                                                                {{ $clientEmail ?: 'Ref #' . $booking->id }}
+                                                                {{ $clientEmail ?: 'Ref #' . $booking->id }}{{ !empty($booking->care_of) ? ' · C/O ' . $booking->care_of : '' }}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1396,6 +1415,11 @@
                                                         @can('booking_view')
                                                             <a href="{{ route('booking.show', $booking->id) }}" class="btn-table-action" title="View booking">
                                                                 <i class="ri-eye-line"></i>
+                                                            </a>
+                                                        @endcan
+                                                        @can('booking_edit')
+                                                            <a href="{{ route('booking.edit', $booking->id) }}" class="btn-table-action" title="Edit booking">
+                                                                <i class="ri-pencil-line"></i>
                                                             </a>
                                                         @endcan
                                                         <a href="{{ route('booking.voucher', $booking->id) }}" class="btn-table-action" title="Voucher" target="_blank">
