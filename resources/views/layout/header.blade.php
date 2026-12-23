@@ -338,6 +338,12 @@
                                 <span>Upload Documents</span>
                             </a>
                         </li>
+                        <li class="{{ request()->routeIs('visa-documents.*') ? 'active' : '' }}">
+                            <a href="{{ route('visa-documents.index', ['package_type' => session('dashboard_package', 'hajj')]) }}">
+                                <i data-feather="file-plus"></i>
+                                <span>Visa Documents</span>
+                            </a>
+                        </li>
                     @endcanany
 
 
@@ -394,6 +400,14 @@
                         <a href="{{ route('transport.bus-assignment') }}">
                             <i data-feather="truck"></i>
                             <span>Bus Assignment & Manifest</span>
+                        </a>
+                    </li>
+                    @endcan
+                    @can('booking_view')
+                    <li class="{{ request()->routeIs('transport.allocation.*') ? 'active' : '' }}">
+                        <a href="{{ route('transport.allocation.index', ['package_type' => session('dashboard_package', 'hajj')]) }}">
+                            <i data-feather="map-pin"></i>
+                            <span>Transport Allocation</span>
                         </a>
                     </li>
                     @endcan

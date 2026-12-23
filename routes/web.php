@@ -28,6 +28,8 @@ use App\Http\Controllers\HajjApplicationController;
 use App\Http\Controllers\FlightController;
 use App\Http\Controllers\RouteController;
 use App\Http\Controllers\TravelRouteController;
+use App\Http\Controllers\TransportAllocationController;
+use App\Http\Controllers\VisaDocumentController;
 use App\Http\Controllers\ArrivalGroupController;
 use App\Http\Controllers\DepartureGroupController;
 use App\Http\Controllers\HajiGroupController;
@@ -586,6 +588,19 @@ Route::middleware('auth')->group(function () {
                 Route::get('bus-assignment/export-excel', 'exportExcel')->name('transport.bus-assignment.export-excel');
             });
             Route::get('reports/bus-assignment', 'index')->name('report.bus-assignment');
+        });
+
+        Route::controller(TransportAllocationController::class)->prefix('transport/allocation')->name('transport.allocation.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('booking/{bookingId}', 'store')->name('store');
+            Route::put('{id}', 'update')->name('update');
+            Route::delete('{id}', 'destroy')->name('destroy');
+        });
+
+        Route::controller(VisaDocumentController::class)->prefix('visa-documents')->name('visa-documents.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('person/{personId}/upload', 'upload')->name('upload');
+            Route::delete('person/{personId}', 'destroy')->name('destroy');
         });
 
         Route::prefix('mobile-ops')->name('mobile-ops.')->group(function () {

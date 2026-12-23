@@ -75,6 +75,7 @@ class Booking extends Model
         'total_amount',
         'total_received',
         'balance',
+        'costing_notes',
         'status',
         'agreement_signature',
         'app_password',

@@ -312,14 +312,19 @@ class BookingController extends Controller
                 'total_amount'    => $total,
                 'balance'         => $balance,
                 'remarks'         => $request->remarks ?: null,
+                'costing_notes'   => $request->costing_notes ?: null,
                 'flight_sectors'  => array_values($request->input('flight_sectors', [])),
                 'flight_persons'  => array_values($request->input('flight_persons', [])),
                 'departure_date'  => !empty($request->departure_date) ? $request->departure_date : null,
                 'arrival_date'    => !empty($request->arrival_date) ? $request->arrival_date : null,
                 'departure_time'  => !empty($request->departure_time) ? $request->departure_time : null,
                 'arrival_time'    => !empty($request->arrival_time) ? $request->arrival_time : null,
-                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
-                'flight_persons'  => array_values($request->input('flight_persons', [])),
+                'departure_flight'  => $request->departure_flight ?: null,
+                'departure_airline' => $request->departure_airline ?: null,
+                'departure_pnr'     => $request->departure_pnr ?: null,
+                'arrival_flight'    => $request->arrival_flight ?: null,
+                'arrival_airline'   => $request->arrival_airline ?: null,
+                'arrival_pnr'       => $request->arrival_pnr ?: null,
                 'visa_dob'        => !empty($request->visa_dob) ? $request->visa_dob : null,
             ]
         );
@@ -435,12 +440,12 @@ class BookingController extends Controller
                         \App\Models\PersonDocument::updateOrCreate(
                             ['person_id' => $createdPerson->id],
                             [
-                                'booking_id' => $booking->id,
-                                'passport' => $createdPerson->passport_image,
-                                'medical' => $createdPerson->medical_document,
+                                'booking_id'  => $booking->id,
+                                'passport'    => $createdPerson->passport_image,
+                                'medical'     => $createdPerson->medical_document,
                                 'id_document' => $createdPerson->id_document,
-                                'nic_front' => $createdPerson->id_document,
-                                'password' => $createdPerson->portal_password,
+                                'nic_front'   => $createdPerson->id_document,
+                                'password'    => $createdPerson->portal_password,
                             ]
                         );
                     }
@@ -626,8 +631,9 @@ class BookingController extends Controller
             $mealPlans = \App\Models\MealPlan::all();
         }
         $nextHajjId = \App\Models\BookingPerson::generateNextHajjId();
+        $visaDocsByPerson = \App\Models\PersonDocument::where('booking_id', $booking->id)->get()->keyBy('person_id');
 
-        return view('booking.edit', compact('booking', 'clients', 'companies', 'years', 'transactionsPaid', 'airlines', 'hotels', 'roomTypes', 'packages', 'packageType', 'bookingHbNumber', 'nextHajjId', 'vehicles', 'routes', 'travelRoutes', 'mealPlans'));
+        return view('booking.edit', compact('booking', 'clients', 'companies', 'years', 'transactionsPaid', 'airlines', 'hotels', 'roomTypes', 'packages', 'packageType', 'bookingHbNumber', 'nextHajjId', 'vehicles', 'routes', 'travelRoutes', 'mealPlans', 'visaDocsByPerson'));
     }
 
     public function update(Request $request, $id)
@@ -751,14 +757,19 @@ class BookingController extends Controller
                 'total_amount'    => $total,
                 'balance'         => $balance,
                 'remarks'         => $request->remarks ?: null,
-                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
-                'flight_persons'  => array_values($request->input('flight_persons', [])),
-                'departure_date'  => !empty($request->departure_date) ? $request->departure_date : null,
-                'arrival_date'    => !empty($request->arrival_date) ? $request->arrival_date : null,
-                'departure_time'  => !empty($request->departure_time) ? $request->departure_time : null,
-                'arrival_time'    => !empty($request->arrival_time) ? $request->arrival_time : null,
-                'flight_sectors'  => array_values($request->input('flight_sectors', [])),
-                'flight_persons'  => array_values($request->input('flight_persons', [])),
+                'costing_notes'   => $request->costing_notes ?: null,
+                'flight_sectors'  => $request->has('flight_sectors') ? array_values($request->input('flight_sectors', [])) : ($booking->flight_sectors ?? []),
+                'flight_persons'  => $request->has('flight_persons') ? array_values($request->input('flight_persons', [])) : ($booking->flight_persons ?? []),
+                'departure_date'  => $request->has('departure_date') ? (!empty($request->departure_date) ? $request->departure_date : null) : $booking->departure_date,
+                'arrival_date'    => $request->has('arrival_date') ? (!empty($request->arrival_date) ? $request->arrival_date : null) : $booking->arrival_date,
+                'departure_time'  => $request->has('departure_time') ? (!empty($request->departure_time) ? $request->departure_time : null) : $booking->departure_time,
+                'arrival_time'    => $request->has('arrival_time') ? (!empty($request->arrival_time) ? $request->arrival_time : null) : $booking->arrival_time,
+                'departure_flight'  => $request->has('departure_flight') ? ($request->departure_flight ?: null) : $booking->departure_flight,
+                'departure_airline' => $request->has('departure_airline') ? ($request->departure_airline ?: null) : $booking->departure_airline,
+                'departure_pnr'     => $request->has('departure_pnr') ? ($request->departure_pnr ?: null) : $booking->departure_pnr,
+                'arrival_flight'    => $request->has('arrival_flight') ? ($request->arrival_flight ?: null) : $booking->arrival_flight,
+                'arrival_airline'   => $request->has('arrival_airline') ? ($request->arrival_airline ?: null) : $booking->arrival_airline,
+                'arrival_pnr'       => $request->has('arrival_pnr') ? ($request->arrival_pnr ?: null) : $booking->arrival_pnr,
                 'visa_dob'        => !empty($request->visa_dob) ? $request->visa_dob : null,
             ]
         );
@@ -779,6 +790,38 @@ class BookingController extends Controller
         DB::beginTransaction();
         try {
             $existingBookingHb = $booking->persons()->whereNotNull('hb_number')->where('hb_number', '!=', '')->value('hb_number');
+
+            // Snapshot existing per-person Flight Report fields & extra documents before recreating persons
+            $existingPersons = $booking->persons()->get()->values();
+            $existingDocsByPersonId = \App\Models\PersonDocument::where('booking_id', $booking->id)->get()->keyBy('person_id');
+            $flightFields = [
+                'departure_airline', 'departure_flight', 'departure_from', 'departure_to',
+                'departure_date', 'departure_time', 'departure_pnr', 'departure_ticket_file', 'departure_legs',
+                'arrival_airline', 'arrival_flight', 'arrival_from', 'arrival_to',
+                'arrival_date', 'arrival_time', 'arrival_pnr', 'arrival_ticket_file', 'arrival_legs',
+            ];
+
+            // Compute fallback room_type from room_breakdown if person's room_type is blank
+            $rb = is_array($request->room_breakdown) ? $request->room_breakdown : [];
+            $rbSlots = [
+                ['type' => 'sharing', 'count' => (int)($rb['c_sharing_pax'] ?? $rb['sharing_pax'] ?? 0)],
+                ['type' => 'quad',    'count' => (int)($rb['c_quad_pax'] ?? 0) + (int)($rb['a_quad_pax'] ?? 0)],
+                ['type' => 'triple',  'count' => (int)($rb['c_triple_pax'] ?? 0) + (int)($rb['a_triple_pax'] ?? 0)],
+                ['type' => 'double',  'count' => (int)($rb['c_double_pax'] ?? 0) + (int)($rb['a_double_pax'] ?? 0)],
+            ];
+            $pickRoomType = function (int $idx) use ($rbSlots): ?string {
+                $cursor = 0;
+                foreach ($rbSlots as $slot) {
+                    if ($idx < $cursor + $slot['count']) {
+                        return $slot['type'];
+                    }
+                    $cursor += $slot['count'];
+                }
+                foreach ($rbSlots as $slot) {
+                    if ($slot['count'] > 0) return $slot['type'];
+                }
+                return null;
+            };
 
             $booking->update($bookingData);
 
@@ -827,6 +870,35 @@ class BookingController extends Controller
                         $pData['passport_expiry_date'] = !empty($p['passport_expiry_date']) ? $p['passport_expiry_date'] : null;
 
                         $pData['ticket_status'] = !empty($p['ticket_status']) ? $p['ticket_status'] : 'on_ticket';
+
+                        // Match previous person record to preserve Flight Report fields & uploaded visa/docs
+                        $matchedPrev = null;
+                        $pPassportUpper = strtoupper(trim((string)($p['passport_number'] ?? '')));
+                        $pNameUpper = strtoupper(trim((string)($pData['full_name'] ?? '')));
+                        if ($pPassportUpper !== '') {
+                            $matchedPrev = $existingPersons->first(fn($ep) => strtoupper(trim((string)$ep->passport_number)) === $pPassportUpper);
+                        }
+                        if (!$matchedPrev && $pNameUpper !== '') {
+                            $matchedPrev = $existingPersons->first(fn($ep) => strtoupper(trim((string)$ep->full_name)) === $pNameUpper);
+                        }
+                        if (!$matchedPrev && isset($existingPersons[$index])) {
+                            $matchedPrev = $existingPersons[$index];
+                        }
+                        if ($matchedPrev) {
+                            foreach ($flightFields as $ff) {
+                                if (!array_key_exists($ff, $pData) || $pData[$ff] === null || $pData[$ff] === '') {
+                                    $pData[$ff] = $matchedPrev->{$ff};
+                                }
+                            }
+                        }
+
+                        // Sync room_type from breakdown if blank
+                        if (empty($pData['room_type'])) {
+                            $fallbackRt = $pickRoomType((int)$index);
+                            if ($fallbackRt) {
+                                $pData['room_type'] = $fallbackRt;
+                            }
+                        }
 
                         if ($request->hasFile("persons.{$index}.photo")) {
                             try {
@@ -889,15 +961,20 @@ class BookingController extends Controller
                         unset($pData['existing_photo'], $pData['existing_passport_image'], $pData['existing_medical_document'], $pData['existing_id_document'], $pData['existing_portal_password']);
                         $createdPerson = $booking->persons()->create($pData);
 
+                        $prevDoc = isset($matchedPrev) && $matchedPrev ? $existingDocsByPersonId->get($matchedPrev->id) : null;
                         \App\Models\PersonDocument::updateOrCreate(
                             ['person_id' => $createdPerson->id],
                             [
-                                'booking_id' => $booking->id,
-                                'passport' => $createdPerson->passport_image,
-                                'medical' => $createdPerson->medical_document,
+                                'booking_id'  => $booking->id,
+                                'passport'    => $createdPerson->passport_image,
+                                'medical'     => $createdPerson->medical_document,
                                 'id_document' => $createdPerson->id_document,
-                                'nic_front' => $createdPerson->id_document,
-                                'password' => $createdPerson->portal_password,
+                                'nic_front'   => $prevDoc?->nic_front ?: $createdPerson->id_document,
+                                'nic_back'    => $prevDoc?->nic_back,
+                                'visa'        => $prevDoc?->visa,
+                                'ticket'      => $prevDoc?->ticket,
+                                'password'    => $createdPerson->portal_password,
+                                'email'       => $prevDoc?->email,
                             ]
                         );
                     }
@@ -932,8 +1009,8 @@ class BookingController extends Controller
                 }
             }
 
-            $booking->transports()->delete();
             if ($request->has('transports') && is_array($request->transports)) {
+                $booking->transports()->delete();
                 foreach ($request->transports as $t) {
                     if (!empty($t['route'])) {
                         $tData = $t;
@@ -944,8 +1021,8 @@ class BookingController extends Controller
                 }
             }
 
-            $booking->visas()->delete();
             if ($request->has('visas') && is_array($request->visas)) {
+                $booking->visas()->delete();
                 foreach ($request->visas as $v) {
                     if (!empty($v['passport_number']) || !empty($v['given_name'])) {
                         $vData = $v;

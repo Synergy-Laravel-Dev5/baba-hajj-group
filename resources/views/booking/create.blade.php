@@ -705,177 +705,30 @@
                             </div>
                         </div>
 
-                        {{-- SECTION 5: Flight --}}
+                        {{-- SECTION 5: Flight (Managed via Flight Report) --}}
                         <div class="card mb-0 border shadow-sm booking-section-card" id="tab-flight">
-                            <div
-                                class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
+                            <div class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                                 <h5 class="card-title m-0 fs-15 fw-bold text-dark">
-                                    <i class="mdi mdi-airplane text-primary me-2"></i>5. Flight & Airline Schedule
+                                    <i class="mdi mdi-airplane text-primary me-2"></i>5. Flight Itinerary
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle ms-2 fs-11 fw-semibold">Read-Only · Managed in Flight Report</span>
                                 </h5>
-                                <a href="#top" class="text-muted fs-12 text-decoration-none"><i
-                                        class="mdi mdi-arrow-up"></i> Top</a>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if(\Illuminate\Support\Facades\Route::has('report.flight'))
+                                        <a href="{{ route('report.flight') }}" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2 fs-12">
+                                            <i class="mdi mdi-open-in-new me-1"></i> Open Flight Report
+                                        </a>
+                                    @endif
+                                    <a href="#top" class="text-muted fs-12 text-decoration-none"><i class="mdi mdi-arrow-up"></i> Top</a>
+                                </div>
                             </div>
                             <div class="card-body p-3 p-md-4">
-
-                                {{-- DEPARTURE --}}
-                                <div class="row g-3 mb-4">
-                                    <div class="col-12">
-                                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
-                                            <h6 class="text-primary mb-0 fw-bold">
-                                                <i class="mdi mdi-airplane-takeoff me-1"></i> Departure Flight Information
-                                            </h6>
-                                            <span class="badge bg-light text-muted border"
-                                                id="pkg_flight_dep_badge">Auto-populated from Package</span>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-semibold">Date of Departure</label>
-                                        <input type="date" name="departure_date" id="departure_date"
-                                            class="form-control" value="{{ old('departure_date') }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-semibold">Departure Flight #</label>
-                                        <input type="text" name="departure_flight" id="departure_flight"
-                                            class="form-control" placeholder="e.g. SV-701 or PK-741"
-                                            value="{{ old('departure_flight') }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-semibold">Time of Departure</label>
-                                        <input type="time" name="departure_time" id="departure_time"
-                                            class="form-control" value="{{ old('departure_time') }}">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Departure Airline</label>
-                                        <select name="departure_airline" id="departure_airline" class="form-select">
-                                            <option value="">-- Select Airline --</option>
-                                            @if (isset($airlines) && $airlines->count())
-                                                @foreach ($airlines as $al)
-                                                    <option value="{{ $al->name }}"
-                                                        {{ old('departure_airline') == $al->name ? 'selected' : '' }}>
-                                                        {{ $al->name }} ({{ $al->code ?? ($al->iata_code ?? 'AIR') }})
-                                                    </option>
-                                                @endforeach
-                                            @else
-                                                <option
-                                                    {{ old('departure_airline') == 'Saudi Arabian Airlines (Saudia)' ? 'selected' : '' }}>
-                                                    Saudi Arabian Airlines (Saudia)</option>
-                                                <option
-                                                    {{ old('departure_airline') == 'Pakistan International Airlines (PIA)' ? 'selected' : '' }}>
-                                                    Pakistan International Airlines (PIA)</option>
-                                                <option {{ old('departure_airline') == 'Flynas' ? 'selected' : '' }}>Flynas
-                                                </option>
-                                                <option {{ old('departure_airline') == 'Air Arabia' ? 'selected' : '' }}>
-                                                    Air Arabia</option>
-                                                <option {{ old('departure_airline') == 'Emirates' ? 'selected' : '' }}>
-                                                    Emirates</option>
-                                                <option
-                                                    {{ old('departure_airline') == 'Qatar Airways' ? 'selected' : '' }}>
-                                                    Qatar Airways</option>
-                                                <option {{ old('departure_airline') == 'FlyDubai' ? 'selected' : '' }}>
-                                                    FlyDubai</option>
-                                                <option {{ old('departure_airline') == 'Other' ? 'selected' : '' }}>Other
-                                                </option>
-                                            @endif
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Departure PNR / Ticket #</label>
-                                        <input type="text" name="departure_pnr" id="departure_pnr"
-                                            class="form-control" placeholder="e.g. ABC123"
-                                            value="{{ old('departure_pnr') }}">
-                                    </div>
+                                <div class="alert alert-light border text-center py-4 mb-0">
+                                    <i class="mdi mdi-airplane-takeoff fs-24 text-primary d-block mb-1"></i>
+                                    <div class="fw-semibold text-dark">Flight details aur tickets <strong>Flight Report</strong> se manage kiye jayenge.</div>
+                                    <small class="text-muted">Booking save karne ke baad Flight Report mein flight assign karein — wo Booking Edit mein automatically show ho jayegi.</small>
                                 </div>
-
-                                {{-- ARRIVAL --}}
-                                <div class="row g-3 mb-4">
-                                    <div class="col-12">
-                                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2">
-                                            <h6 class="text-primary mb-0 fw-bold">
-                                                <i class="mdi mdi-airplane-landing me-1"></i> Return / Arrival Flight
-                                                Information
-                                            </h6>
-                                            <span class="badge bg-light text-muted border"
-                                                id="pkg_flight_arr_badge">Auto-populated from Package</span>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-semibold">Date of Return / Arrival</label>
-                                        <input type="date" name="arrival_date" id="arrival_date" class="form-control"
-                                            value="{{ old('arrival_date') }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-semibold">Arrival Flight #</label>
-                                        <input type="text" name="arrival_flight" id="arrival_flight"
-                                            class="form-control" placeholder="e.g. SV-702 or PK-742"
-                                            value="{{ old('arrival_flight') }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label class="form-label fw-semibold">Time of Arrival</label>
-                                        <input type="time" name="arrival_time" id="arrival_time" class="form-control"
-                                            value="{{ old('arrival_time') }}">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Arrival Airline</label>
-                                        <select name="arrival_airline" id="arrival_airline" class="form-select">
-                                            <option value="">-- Select Airline --</option>
-                                            @if (isset($airlines) && $airlines->count())
-                                                @foreach ($airlines as $al)
-                                                    <option value="{{ $al->name }}"
-                                                        {{ old('arrival_airline') == $al->name ? 'selected' : '' }}>
-                                                        {{ $al->name }} ({{ $al->code ?? ($al->iata_code ?? 'AIR') }})
-                                                    </option>
-                                                @endforeach
-                                            @else
-                                                <option
-                                                    {{ old('arrival_airline') == 'Saudi Arabian Airlines (Saudia)' ? 'selected' : '' }}>
-                                                    Saudi Arabian Airlines (Saudia)</option>
-                                                <option
-                                                    {{ old('arrival_airline') == 'Pakistan International Airlines (PIA)' ? 'selected' : '' }}>
-                                                    Pakistan International Airlines (PIA)</option>
-                                                <option {{ old('arrival_airline') == 'Flynas' ? 'selected' : '' }}>Flynas
-                                                </option>
-                                                <option {{ old('arrival_airline') == 'Air Arabia' ? 'selected' : '' }}>Air
-                                                    Arabia</option>
-                                                <option {{ old('arrival_airline') == 'Emirates' ? 'selected' : '' }}>
-                                                    Emirates</option>
-                                                <option {{ old('arrival_airline') == 'Qatar Airways' ? 'selected' : '' }}>
-                                                    Qatar Airways</option>
-                                                <option {{ old('arrival_airline') == 'FlyDubai' ? 'selected' : '' }}>
-                                                    FlyDubai</option>
-                                                <option {{ old('arrival_airline') == 'Other' ? 'selected' : '' }}>Other
-                                                </option>
-                                            @endif
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Arrival PNR / Ticket #</label>
-                                        <input type="text" name="arrival_pnr" id="arrival_pnr" class="form-control"
-                                            placeholder="e.g. XYZ456" value="{{ old('arrival_pnr') }}">
-                                    </div>
-                                </div>
-
-                                {{-- CONNECTING / ADDITIONAL FLIGHT SECTORS --}}
-                                <div class="mb-4">
-                                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                                        <h6 class="text-primary mb-0 fw-bold">
-                                            <i class="mdi mdi-airplane-plus me-1"></i> Connecting / Additional Flight Sectors
-                                            <small class="text-muted fw-normal ms-2">(Optional — e.g. transit, layover, domestic legs)</small>
-                                        </h6>
-                                        <button type="button" class="btn btn-sm btn-outline-primary" id="addFlightSectorBtn"
-                                            onclick="addFlightSector()">
-                                            <i class="mdi mdi-plus me-1"></i> Add Connecting Flight
-                                        </button>
-                                    </div>
-                                    <div id="flightSectorsList"></div>
-                                </div>
-
-                                {{-- PASSENGER TICKETS --}}
-                                <h6 class="text-muted border-bottom pb-2 mb-3">
-                                    <i class="mdi mdi-ticket-account me-1"></i> Passenger Tickets (Per Pax)
-                                    <small class="text-info ms-2">(Auto-generated from No. of Pax)</small>
-                                </h6>
-                                <div id="flightPersonsList"></div>
-
+                                <div id="flightSectorsList" class="d-none"></div>
+                                <div id="flightPersonsList" class="d-none"></div>
                             </div>
                         </div>
 
@@ -1057,121 +910,55 @@
                             </div>
                         </div>
 
-                        {{-- SECTION 7: Transport --}}
+                        {{-- SECTION 7: Transport (Managed via Transport Allocation) --}}
                         <div class="card mb-0 border shadow-sm booking-section-card" id="tab-transport">
-                            <div
-                                class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
+                            <div class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                                 <h5 class="card-title m-0 fs-15 fw-bold text-dark">
                                     <i class="mdi mdi-bus text-primary me-2"></i>7. Transportation & Route Schedule
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle ms-2 fs-11 fw-semibold">Read-Only · Managed in Transport Allocation</span>
                                 </h5>
-                                <a href="#top" class="text-muted fs-12 text-decoration-none"><i
-                                        class="mdi mdi-arrow-up"></i> Top</a>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if(\Illuminate\Support\Facades\Route::has('transport.allocation.index'))
+                                        <a href="{{ route('transport.allocation.index', ['package_type' => $packageType ?? 'hajj']) }}" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2 fs-12">
+                                            <i class="mdi mdi-open-in-new me-1"></i> Open Transport Allocation
+                                        </a>
+                                    @endif
+                                    <a href="#top" class="text-muted fs-12 text-decoration-none"><i class="mdi mdi-arrow-up"></i> Top</a>
+                                </div>
                             </div>
                             <div class="card-body p-3 p-md-4">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <div>
-                                        <h5 class="fs-16 fw-bold text-dark m-0">🚌 Transportation & Route Schedule</h5>
-                                        <small class="text-muted">Auto-loaded from selected package transportation
-                                            sectors</small>
-                                    </div>
-                                    <button type="button" class="btn btn-outline-primary btn-sm" id="addRoute">
-                                        <i class="mdi mdi-plus"></i> Add Route Segment
-                                    </button>
+                                <div class="alert alert-light border text-center py-4 mb-0">
+                                    <i class="mdi mdi-bus fs-24 text-primary d-block mb-1"></i>
+                                    <div class="fw-semibold text-dark">Routes aur vehicles <strong>Transport Allocation</strong> se assign kiye jayenge.</div>
+                                    <small class="text-muted">Booking save karne ke baad sidebar se Transport Allocation khol kar allocate karein — wo Booking Edit mein automatically show ho jayega.</small>
                                 </div>
-
-                                <div id="routesList">
-                                    <div class="route-block border rounded p-3 mb-2 bg-light-subtle">
-                                        <div class="row g-3">
-                                            <div class="col-md-5">
-                                                <label class="form-label fw-semibold" style="font-size:12px;">Route
-                                                    (Travel Sector)</label>
-                                                <select name="transports[0][route]"
-                                                    class="form-select form-select-sm route-select"
-                                                    data-placeholder="-- Select Route or Type Custom --">
-                                                    <option value="">-- Select Route --</option>
-                                                    @if (isset($routes) && $routes->count())
-                                                        <optgroup label="Routes (Route Management)">
-                                                            @foreach ($routes as $r)
-                                                                @php $rVal = $r->formatted_route ?: ($r->start_place . ' TO ' . $r->end_place); @endphp
-                                                                <option value="{{ $rVal }}">{{ $rVal }}
-                                                                </option>
-                                                            @endforeach
-                                                        </optgroup>
-                                                    @endif
-                                                    @if (isset($travelRoutes) && $travelRoutes->count())
-                                                        <optgroup label="Travel Routes (Itineraries)">
-                                                            @foreach ($travelRoutes as $tr)
-                                                                <option value="{{ $tr->name }}">{{ $tr->name }}
-                                                                </option>
-                                                            @endforeach
-                                                        </optgroup>
-                                                    @endif
-                                                    @if ((!isset($routes) || !$routes->count()) && (!isset($travelRoutes) || !$travelRoutes->count()))
-                                                        <option value="" disabled>-- No routes found in Route CRUD --
-                                                        </option>
-                                                    @endif
-                                                </select>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-semibold" style="font-size:12px;">Transport
-                                                    Type (Vehicle)</label>
-                                                <select name="transports[0][transport_type]"
-                                                    class="form-select form-select-sm">
-                                                    <option value="">-- Select Vehicle / Transport --</option>
-                                                    @if (isset($vehicles) && $vehicles->count())
-                                                        @foreach ($vehicles as $veh)
-                                                            @php
-                                                                $vehLabel = trim(
-                                                                    ($veh->vehicle_type ?: 'Vehicle') .
-                                                                        ($veh->brand_name
-                                                                            ? ' - ' . $veh->brand_name
-                                                                            : '') .
-                                                                        ($veh->plate_number
-                                                                            ? ' (' . $veh->plate_number . ')'
-                                                                            : ''),
-                                                                );
-                                                                $vehVal = $veh->vehicle_type ?: $vehLabel;
-                                                            @endphp
-                                                            <option value="{{ $vehVal }}">{{ $vehLabel }}
-                                                            </option>
-                                                        @endforeach
-                                                    @else
-                                                        <option value="" disabled>-- No vehicles found in Vehicle
-                                                            CRUD --</option>
-                                                    @endif
-                                                </select>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label fw-semibold"
-                                                    style="font-size:12px;">Notes</label>
-                                                <input type="text" name="transports[0][notes]"
-                                                    class="form-control form-control-sm"
-                                                    placeholder="e.g. Air Conditioned Private Buses">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
+                                <div id="routesList" class="d-none"></div>
                             </div>
                         </div>
 
-                        {{-- SECTION 8: Visa --}}
+                        {{-- SECTION 8: Visa (Managed via Visa Documents) --}}
                         <div class="card mb-0 border shadow-sm booking-section-card" id="tab-visa">
-                            <div
-                                class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
+                            <div class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
                                 <h5 class="card-title m-0 fs-15 fw-bold text-dark">
-                                    <i class="mdi mdi-passport text-primary me-2"></i>8. Visa Processing
+                                    <i class="mdi mdi-passport text-primary me-2"></i>8. Visa Information & Documents
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle ms-2 fs-11 fw-semibold">Read-Only · Managed in Visa Documents</span>
                                 </h5>
-                                <a href="#top" class="text-muted fs-12 text-decoration-none"><i
-                                        class="mdi mdi-arrow-up"></i> Top</a>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if(\Illuminate\Support\Facades\Route::has('visa-documents.index'))
+                                        <a href="{{ route('visa-documents.index', ['package_type' => $packageType ?? 'hajj']) }}" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2 fs-12">
+                                            <i class="mdi mdi-open-in-new me-1"></i> Open Visa Documents
+                                        </a>
+                                    @endif
+                                    <a href="#top" class="text-muted fs-12 text-decoration-none"><i class="mdi mdi-arrow-up"></i> Top</a>
+                                </div>
                             </div>
                             <div class="card-body p-3 p-md-4">
-                                <p class="text-muted small mb-3">
-                                    <i class="mdi mdi-information me-1"></i>
-                                    Names and passport numbers filled in Persons tab will auto-fill here. You can edit them.
-                                </p>
-                                <div id="visasList"></div>
-
+                                <div class="alert alert-light border text-center py-4 mb-0">
+                                    <i class="mdi mdi-passport fs-24 text-primary d-block mb-1"></i>
+                                    <div class="fw-semibold text-dark">Visa documents <strong>Visa Documents</strong> section se upload kiye jayenge.</div>
+                                    <small class="text-muted">Booking save karne ke baad har pilgrim ka visa sidebar ke Visa Documents page se upload karein — wo Booking Edit mein automatically show ho jayega.</small>
+                                </div>
+                                <div id="visasList" class="d-none"></div>
                             </div>
                         </div>
 
@@ -1287,6 +1074,12 @@
                                         <label class="form-label fw-bold">Balance Remaining</label>
                                         <input type="number" name="balance" id="balance"
                                             class="form-control bg-light text-danger fw-bold fs-5" readonly>
+                                    </div>
+
+                                    <div class="col-12 mt-2">
+                                        <label class="form-label fw-bold"><i class="mdi mdi-note-text-outline text-primary me-1"></i>Costing Notes</label>
+                                        <textarea name="costing_notes" id="costing_notes" class="form-control" rows="2"
+                                            placeholder="Add costing notes, payment terms, installment details, discount reason...">{{ old('costing_notes') }}</textarea>
                                     </div>
                                 </div>
 
@@ -1531,10 +1324,40 @@
                         companySelect.value = client.company_id;
                         $(companySelect).val(client.company_id).trigger('change.select2');
                     }
+
+                    // Auto-select the same main client in Pax #1 (Main Passenger)
+                    syncMainClientToFirstPax(client);
                 } else {
                     if (document.getElementById('fill_passport')) document.getElementById('fill_passport').value = '';
                     if (document.getElementById('fill_cnic')) document.getElementById('fill_cnic').value = '';
                     if (document.getElementById('fill_phone')) document.getElementById('fill_phone').value = '';
+                }
+            }
+
+            function syncMainClientToFirstPax(client) {
+                if (!client) {
+                    const id = parseInt(clientSelect?.value);
+                    client = clientsData.find(c => c.id === id);
+                }
+                if (!client) return;
+
+                const firstSel = document.querySelector('.person-client-select[data-idx="0"]');
+                if (firstSel) {
+                    firstSel.value = String(client.id);
+                    if (window.$ && $(firstSel).data('select2')) {
+                        $(firstSel).val(String(client.id)).trigger('change.select2');
+                    }
+                    if (typeof fillPersonFromClient === 'function') {
+                        fillPersonFromClient(firstSel, 0);
+                    }
+                } else {
+                    // Fallback: directly populate person 0 inputs if present
+                    const n = document.getElementById('person_name_0');
+                    const p = document.getElementById('person_passport_0');
+                    const c = document.getElementById('person_cnic_0');
+                    if (n && !n.value.trim()) n.value = client.name || '';
+                    if (p && !p.value.trim()) p.value = client.passport_number || '';
+                    if (c && !c.value.trim()) c.value = client.cnic || '';
                 }
             }
             clientSelect.addEventListener('change', handleClientChange);
@@ -1806,12 +1629,75 @@
                     rebuildPersons();
                     syncFlightPersons();
                     syncVisas();
+                    syncRoomTypeFromBreakdown();
                 } else {
                     syncCampCategoryPreview();
                     updateMaktabCardsVisibility();
                 }
 
                 calcTotal();
+            }
+
+            function getSelectedPrimaryRoomType() {
+                const counts = {
+                    sharing: (parseInt(document.getElementById('c_sharing_pax')?.value) || 0),
+                    quad: (parseInt(document.getElementById('c_quad_pax')?.value) || 0)
+                        + (parseInt(document.getElementById('a_quad_pax')?.value) || 0)
+                        + (parseInt(document.getElementById('az_quad_pax')?.value) || 0),
+                    triple: (parseInt(document.getElementById('c_triple_pax')?.value) || 0)
+                        + (parseInt(document.getElementById('a_triple_pax')?.value) || 0)
+                        + (parseInt(document.getElementById('az_triple_pax')?.value) || 0),
+                    double: (parseInt(document.getElementById('c_double_pax')?.value) || 0)
+                        + (parseInt(document.getElementById('a_double_pax')?.value) || 0)
+                        + (parseInt(document.getElementById('az_double_pax')?.value) || 0),
+                };
+                let bestType = 'quad';
+                let bestCount = 0;
+                for (const [type, cnt] of Object.entries(counts)) {
+                    if (cnt > bestCount) {
+                        bestCount = cnt;
+                        bestType = type;
+                    }
+                }
+                return bestType;
+            }
+
+            function getPersonRoomTypeForIndex(idx) {
+                const slots = [
+                    { type: 'sharing', count: parseInt(document.getElementById('c_sharing_pax')?.value) || 0 },
+                    { type: 'quad', count: (parseInt(document.getElementById('c_quad_pax')?.value) || 0) + (parseInt(document.getElementById('a_quad_pax')?.value) || 0) },
+                    { type: 'triple', count: (parseInt(document.getElementById('c_triple_pax')?.value) || 0) + (parseInt(document.getElementById('a_triple_pax')?.value) || 0) },
+                    { type: 'double', count: (parseInt(document.getElementById('c_double_pax')?.value) || 0) + (parseInt(document.getElementById('a_double_pax')?.value) || 0) },
+                ];
+                let cursor = 0;
+                for (const s of slots) {
+                    if (idx < cursor + s.count) return s.type;
+                    cursor += s.count;
+                }
+                return getSelectedPrimaryRoomType();
+            }
+
+            function syncRoomTypeFromBreakdown() {
+                const primaryType = getSelectedPrimaryRoomType();
+
+                document.querySelectorAll('#hotelsList select[name*="[room_type]"]').forEach(sel => {
+                    let matchedVal = '';
+                    Array.from(sel.options).forEach(opt => {
+                        if (opt.value.toLowerCase() === primaryType || opt.textContent.trim().toLowerCase() === primaryType) {
+                            matchedVal = opt.value;
+                        }
+                    });
+                    if (matchedVal && sel.value !== matchedVal) {
+                        sel.value = matchedVal;
+                        if (window.$ && $(sel).data('select2')) {
+                            $(sel).val(matchedVal).trigger('change.select2');
+                        }
+                    }
+                });
+
+                document.querySelectorAll('input[name^="persons["][name$="[room_type]"]').forEach((inp, i) => {
+                    inp.value = getPersonRoomTypeForIndex(i);
+                });
             }
 
             function syncCampCategoryPreview() {
@@ -2294,7 +2180,7 @@
                             <div class="col-md-2">
                                 <label class="form-label fw-semibold" style="font-size:12px;">Room / Bed Type</label>
                                 <select name="hotels[${idx}][room_type]" class="form-select form-select-sm">
-                                    ${buildRoomTypeOptions('quad')}
+                                    ${buildRoomTypeOptions(getSelectedPrimaryRoomType())}
                                 </select>
                             </div>
                             <div class="col-md-2">
@@ -2400,7 +2286,7 @@
 
             function populateTransportsFromPackage(pkg) {
                 const list = document.getElementById('routesList');
-                if (!list) return;
+                if (!list || list.classList.contains('d-none')) return;
 
                 const transports = pkg.transports || [];
                 if (transports.length > 0) {
@@ -2676,7 +2562,7 @@
                 <div class="col-md-12 mb-2">
                     <label class="form-label" style="font-size:12px;">Select Client to auto-fill (Optional)</label>
                     <select class="form-select form-select-sm person-client-select" data-idx="${idx}" onchange="fillPersonFromClient(this, ${idx})">
-                        ${buildClientOptions('')}
+                        ${buildClientOptions(clientSelect?.value || '')}
                     </select>
                 </div>` : '';
 
@@ -3047,9 +2933,9 @@
             // FLIGHT PERSONS (PER PAX)
             // ═══════════════════════════════════════
             function syncFlightPersons() {
-                const pax = parseInt(document.getElementById('no_of_pax').value) || 1;
                 const list = document.getElementById('flightPersonsList');
-                if (!list) return;
+                if (!list || list.classList.contains('d-none')) return;
+                const pax = parseInt(document.getElementById('no_of_pax').value) || 1;
 
                 // Preserve any already-entered values before rebuilding
                 const prev = {};
@@ -3216,8 +3102,9 @@
             // VISA
             // ═══════════════════════════════════════
             function syncVisas() {
-                const pax = parseInt(document.getElementById('no_of_pax').value) || 1;
                 const list = document.getElementById('visasList');
+                if (!list || list.classList.contains('d-none')) return;
+                const pax = parseInt(document.getElementById('no_of_pax').value) || 1;
                 list.innerHTML = '';
                 for (let i = 0; i < pax; i++) {
                     const personName = document.getElementById(`person_name_${i}`)?.value || '';
@@ -3317,7 +3204,7 @@
                     <div class="col-md-2">
                         <label class="form-label fw-semibold" style="font-size:12px;">Room / Bed Type</label>
                         <select name="hotels[${hotelIdx}][room_type]" class="form-select form-select-sm">
-                            ${buildRoomTypeOptions('quad')}
+                            ${buildRoomTypeOptions(getSelectedPrimaryRoomType())}
                         </select>
                     </div>
                     <div class="col-md-2">
@@ -3368,7 +3255,7 @@
             // DYNAMIC ROUTES
             // ═══════════════════════════════════════
             let routeIdx = 1;
-            document.getElementById('addRoute').addEventListener('click', function() {
+            document.getElementById('addRoute')?.addEventListener('click', function() {
                 document.getElementById('routesList').insertAdjacentHTML('beforeend', `
             <div class="route-block border rounded p-3 mb-2 bg-light-subtle">
                 <div class="d-flex justify-content-between mb-1">
