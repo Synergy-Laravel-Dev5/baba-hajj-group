@@ -273,7 +273,6 @@ class PilgrimDocumentController extends Controller
         $doc = PersonDocument::firstOrNew(['person_id' => $person->id]);
         $doc->booking_id = $person->booking_id;
         if ($type === 'passport') $doc->passport = $relativePath;
-        if ($type === 'picture') $doc->visa = $relativePath; // or secondary field
         if ($type === 'medical') $doc->medical = $relativePath;
         if ($type === 'id_document') {
             $doc->id_document = $relativePath;

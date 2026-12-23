@@ -411,10 +411,20 @@ class FlightReportController extends Controller
             $query->whereIn('package_id', $packageFilter);
         }
 
-        // Order by departure date or booking ID
-        $bookings = $query->orderByRaw('COALESCE(departure_date, "9999-12-31") ASC')
-                          ->orderBy('id', 'desc')
-                          ->get();
+        // Order AZ-wise (booking prefix / hb_number natural order), same as Person Report
+        $bookings = $query->orderBy('id', 'asc')
+                          ->get()
+                          ->sortBy(function ($b) {
+                              $hb = trim((string) ($b->persons->pluck('hb_number')->filter()->first() ?: $b->booking_prefix));
+                              if ($hb !== '' && preg_match('/^([A-Za-z]+)\s*0*(\d+)$/', $hb, $m)) {
+                                  return sprintf('0_%s_%06d_%06d', strtoupper($m[1]), (int) $m[2], (int) $b->id);
+                              }
+                              if ($hb !== '') {
+                                  return sprintf('1_%s_%06d', strtoupper($hb), (int) $b->id);
+                              }
+                              return sprintf('2_%06d', (int) $b->id);
+                          })
+                          ->values();
 
         // KPI Calculations
         $totalBookings       = $bookings->count();
