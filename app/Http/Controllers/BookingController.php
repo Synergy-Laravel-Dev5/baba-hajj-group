@@ -784,11 +784,8 @@ class BookingController extends Controller
                     @mkdir($uploadDir, 0777, true);
                 }
 
-                // Determine unified booking code (e.g. AZ 01, AZ 02) for all persons in this booking
-                $bookingHbNumber = $request->booking_code;
-                if (empty($bookingHbNumber) && !empty($existingBookingHb)) {
-                    $bookingHbNumber = $existingBookingHb;
-                }
+                // Always preserve the existing booking prefix on edit (never overwrite it)
+                $bookingHbNumber = !empty($existingBookingHb) ? $existingBookingHb : $request->booking_code;
                 if (empty($bookingHbNumber) && !empty($request->persons)) {
                     foreach ($request->persons as $p) {
                         if (!empty($p['hb_number'])) {
@@ -989,7 +986,7 @@ class BookingController extends Controller
     public function trash()
     {
         $this->authorize('booking_trash_view');
-        $bookings = Booking::onlyTrashed()->with(['client', 'company'])->latest()->get();
+        $bookings = Booking::onlyTrashed()->with(['client', 'company', 'persons', 'package'])->latest()->get();
         return view('booking.trash', compact('bookings'));
     }
 

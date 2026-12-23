@@ -25,6 +25,7 @@
                                 <thead class="table-light">
                                     <tr>
                                         <th>#</th>
+                                        <th>Prefix / Code</th>
                                         <th>Client</th>
                                         <th>Passenger</th>
                                         <th>Package</th>
@@ -35,10 +36,32 @@
                                 </thead>
                                 <tbody>
                                     @forelse($bookings as $booking)
+                                        @php
+                                            $hbList = $booking->persons->pluck('hb_number')->filter()->map(function($val) {
+                                                return \App\Models\BookingPerson::formatHbNumber($val);
+                                            })->filter()->unique()->values();
+
+                                            if ($hbList->isEmpty() && !empty($booking->booking_prefix)) {
+                                                $hbList = collect([$booking->booking_prefix]);
+                                            }
+                                            $leadPassenger = $booking->persons->first()?->full_name ?: trim(($booking->given_name ?? '') . ' ' . ($booking->sur_name ?? ''));
+                                        @endphp
                                         <tr>
                                             <td>{{ $loop->iteration }}</td>
-                                            <td>{{ $booking->client->name ?? 'N/A' }}</td>
-                                            <td>{{ $booking->given_name }} {{ $booking->sur_name }}</td>
+                                            <td>
+                                                @if($hbList->isNotEmpty())
+                                                    @foreach($hbList as $hb)
+                                                        <span class="badge bg-warning-subtle text-dark border border-warning">{{ $hb }}</span>
+                                                    @endforeach
+                                                @else
+                                                    <span class="text-muted">—</span>
+                                                @endif
+                                                @if(!empty($booking->voucher_number))
+                                                    <div class="text-muted small mt-1">{{ $booking->voucher_number }}</div>
+                                                @endif
+                                            </td>
+                                            <td>{{ $booking->booking_for === 'company' ? ($booking->company->name ?? 'N/A') : ($booking->client->name ?? 'N/A') }}</td>
+                                            <td>{{ $leadPassenger ?: '—' }}</td>
                                             <td>
                                                 @php $badges=['umrah'=>'bg-success','hajj'=>'bg-warning text-dark','other'=>'bg-secondary']; @endphp
                                                 <span class="badge {{ $badges[$booking->package_type] ?? 'bg-secondary' }}">
@@ -56,7 +79,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="7" class="text-center text-muted py-4">Trash is empty.</td>
+                                            <td colspan="8" class="text-center text-muted py-4">Trash is empty.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>

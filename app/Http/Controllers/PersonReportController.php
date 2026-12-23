@@ -130,7 +130,18 @@ class PersonReportController extends Controller
             });
         }
 
-        $persons = $query->orderBy('booking_id', 'desc')->orderBy('id', 'asc')->get();
+        $persons = $query->orderBy('booking_id', 'asc')->orderBy('id', 'asc')->get()
+            ->sortBy(function ($p) {
+                $hb = trim((string) ($p->hb_number ?? ''));
+                if ($hb !== '' && preg_match('/^([A-Za-z]+)\s*0*(\d+)$/', $hb, $m)) {
+                    return sprintf('0_%s_%06d_%06d_%06d', strtoupper($m[1]), (int) $m[2], (int) $p->booking_id, (int) $p->id);
+                }
+                if ($hb !== '') {
+                    return sprintf('1_%s_%06d_%06d', strtoupper($hb), (int) $p->booking_id, (int) $p->id);
+                }
+                return sprintf('2_%06d_%06d', (int) $p->booking_id, (int) $p->id);
+            }, SORT_NATURAL)
+            ->values();
 
         // KPI Statistics
         $totalPersons   = $persons->count();
