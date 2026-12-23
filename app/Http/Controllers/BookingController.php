@@ -52,7 +52,13 @@ class BookingController extends Controller
             $query->where('package_id', $request->package_id);
         }
 
-        $bookings = $query->orderBy('id', 'asc')->get();
+        $bookings = $query->orderBy('id', 'asc')->get()->sortBy(function ($b) {
+            $pfx = trim((string) $b->booking_prefix);
+            if (preg_match('/^([A-Za-z\s_-]+?)\s*(\d+)$/', $pfx, $m)) {
+                return sprintf('%s_%010d_%010d', strtoupper(trim($m[1])), (int) $m[2], (int) $b->id);
+            }
+            return sprintf('ZZZ_%s_%010d', strtoupper($pfx), (int) $b->id);
+        })->values();
 
         $hajjCount = $bookings->count();
         $trashCount = Booking::onlyTrashed()->count();
