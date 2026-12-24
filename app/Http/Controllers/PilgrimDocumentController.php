@@ -392,8 +392,8 @@ class PilgrimDocumentController extends Controller
         if ($request->has('passport_expiry_date')) {
             $person->passport_expiry_date = $expiryDate;
         }
-        if ($request->has('cnic')) {
-            $person->cnic = trim($request->input('cnic', ''));
+        if ($request->filled('cnic')) {
+            $person->cnic = trim($request->input('cnic'));
         }
         $person->save();
 
