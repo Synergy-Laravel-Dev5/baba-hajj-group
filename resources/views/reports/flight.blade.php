@@ -1596,6 +1596,28 @@
                                     </button>
                                 </div>
                                 <div class="card-body p-2">
+                                    @if(isset($seatBlocks) && $seatBlocks->count())
+                                        <div class="mb-2">
+                                            <select id="depSeatBlockSelector" class="form-select form-select-sm border-primary-subtle bg-primary-subtle bg-opacity-10 fw-semibold" onchange="applySeatBlock(this, 'departure')">
+                                                <option value="">⚡ Select Departure PNR Seat Block (Optional)</option>
+                                                @foreach($seatBlocks as $sb)
+                                                    <option value="{{ $sb->pnr }}"
+                                                        data-pnr="{{ $sb->pnr }}"
+                                                        data-airline="{{ $sb->airline }}"
+                                                        data-flight="{{ $sb->flight_number }}"
+                                                        data-from="{{ $sb->from_sector }}"
+                                                        data-to="{{ $sb->to_sector }}"
+                                                        data-date="{{ $sb->flight_date?->format('Y-m-d') }}"
+                                                        data-dep-time="{{ $sb->dep_time }}"
+                                                        data-arr-time="{{ $sb->arr_time }}"
+                                                        data-remaining="{{ $sb->remaining_seats }}"
+                                                        data-total="{{ $sb->total_seats }}">
+                                                        {{ $sb->pnr }} — {{ $sb->airline ?: 'Airline' }} {{ $sb->flight_number ? "({$sb->flight_number})" : '' }} | {{ $sb->from_sector ?: '?' }}→{{ $sb->to_sector ?: '?' }} {{ $sb->flight_date ? '· ' . $sb->flight_date->format('d M') : '' }} | {{ $sb->remaining_seats }}/{{ $sb->total_seats }} left
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
                                     <div class="row g-2 mb-2">
                                         <div class="col-md-5">
                                             <label class="form-label fs-11 fw-bold mb-0">Departure PNR</label>
@@ -1605,7 +1627,12 @@
                                             <label class="form-label fs-11 fw-bold mb-0 text-primary">
                                                 <i class="mdi mdi-file-pdf-box me-1"></i>Departure Ticket File (PDF / Image)
                                             </label>
-                                            <input type="file" name="departure_ticket" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                                            <div class="input-group input-group-sm">
+                                                <input type="file" name="departure_ticket" id="depTicketFileInput" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                                                <button type="button" class="btn btn-outline-primary fw-bold text-nowrap" onclick="scanFlightTicket('departure', this)" title="Auto-fill from Ticket PDF/Image">
+                                                    <i class="mdi mdi-auto-fix me-1"></i>Auto-Read
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -1617,7 +1644,12 @@
                                             </div>
                                             <div class="row g-2">
                                                 <div class="col-md-4">
-                                                    <input type="text" name="departure_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia)">
+                                                    <select name="departure_legs[0][airline]" class="form-select form-select-sm flight-airline-select">
+                                                        <option value="">-- Select Airline --</option>
+                                                        @foreach($allAirlines as $al)
+                                                            <option value="{{ $al }}">{{ $al }}</option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
                                                 <div class="col-md-4">
                                                     <input type="text" name="departure_legs[0][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. SV 701)">
@@ -1649,6 +1681,29 @@
                                     </button>
                                 </div>
                                 <div class="card-body p-2">
+                                    @if(isset($seatBlocks) && $seatBlocks->count())
+                                        <div class="mb-2">
+                                            <select id="arrSeatBlockSelector" class="form-select form-select-sm border-success-subtle bg-success-subtle bg-opacity-10 fw-semibold" onchange="applySeatBlock(this, 'arrival')">
+                                                <option value="">⚡ Select Return PNR Seat Block (Optional)</option>
+                                                @foreach($seatBlocks as $sb)
+                                                    @php $rPnr = !empty($sb->return_pnr) ? $sb->return_pnr : $sb->pnr; @endphp
+                                                    <option value="{{ $rPnr }}"
+                                                        data-pnr="{{ $rPnr }}"
+                                                        data-airline="{{ $sb->airline }}"
+                                                        data-flight="{{ $sb->return_flight_number ?: $sb->flight_number }}"
+                                                        data-from="{{ $sb->return_from_sector ?: $sb->to_sector }}"
+                                                        data-to="{{ $sb->return_to_sector ?: $sb->from_sector }}"
+                                                        data-date="{{ $sb->return_date?->format('Y-m-d') }}"
+                                                        data-dep-time="{{ $sb->return_dep_time }}"
+                                                        data-arr-time="{{ $sb->return_arr_time }}"
+                                                        data-remaining="{{ $sb->remaining_seats }}"
+                                                        data-total="{{ $sb->total_seats }}">
+                                                        {{ $rPnr }} — {{ $sb->airline ?: 'Airline' }} {{ $sb->return_flight_number ? "({$sb->return_flight_number})" : '' }} | {{ ($sb->return_from_sector ?: $sb->to_sector ?: '?') }}→{{ ($sb->return_to_sector ?: $sb->from_sector ?: '?') }} {{ $sb->return_date ? '· ' . $sb->return_date->format('d M') : '' }} | {{ $sb->remaining_seats }}/{{ $sb->total_seats }} left
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
                                     <div class="row g-2 mb-2">
                                         <div class="col-md-5">
                                             <label class="form-label fs-11 fw-bold mb-0">Return PNR</label>
@@ -1658,7 +1713,12 @@
                                             <label class="form-label fs-11 fw-bold mb-0 text-success">
                                                 <i class="mdi mdi-file-pdf-box me-1"></i>Arrival / Return Ticket File (PDF / Image)
                                             </label>
-                                            <input type="file" name="arrival_ticket" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                                            <div class="input-group input-group-sm">
+                                                <input type="file" name="arrival_ticket" id="arrTicketFileInput" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                                                <button type="button" class="btn btn-outline-success fw-bold text-nowrap" onclick="scanFlightTicket('arrival', this)" title="Auto-fill from Ticket PDF/Image">
+                                                    <i class="mdi mdi-auto-fix me-1"></i>Auto-Read
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -1670,7 +1730,12 @@
                                             </div>
                                             <div class="row g-2">
                                                 <div class="col-md-4">
-                                                    <input type="text" name="arrival_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia)">
+                                                    <select name="arrival_legs[0][airline]" class="form-select form-select-sm flight-airline-select">
+                                                        <option value="">-- Select Airline --</option>
+                                                        @foreach($allAirlines as $al)
+                                                            <option value="{{ $al }}">{{ $al }}</option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
                                                 <div class="col-md-4">
                                                     <input type="text" name="arrival_legs[0][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. SV 702)">
@@ -1807,7 +1872,12 @@
             </div>
             <div class="row g-2">
                 <div class="col-md-3">
-                    <input type="text" name="${prefix}[${idx}][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline">
+                    <select name="${prefix}[${idx}][airline]" class="form-select form-select-sm flight-airline-select">
+                        <option value="">-- Airline --</option>
+                        @foreach($allAirlines as $al)
+                            <option value="{{ $al }}">{{ $al }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <input type="text" name="${prefix}[${idx}][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. EK 803)">
@@ -1832,6 +1902,123 @@
     }
     const selectedHajisMap = new Map();
     let hajiSearchTimer = null;
+
+    function setFieldOrSelectValue(el, val) {
+        if (!el || val === undefined || val === null) return;
+        const strVal = String(val).trim();
+        if (el.tagName === 'SELECT') {
+            let matched = '';
+            Array.from(el.options).forEach(opt => {
+                if (opt.value.toLowerCase() === strVal.toLowerCase()) {
+                    matched = opt.value;
+                }
+            });
+            if (!matched && strVal !== '') {
+                const newOpt = document.createElement('option');
+                newOpt.value = strVal;
+                newOpt.textContent = strVal;
+                el.appendChild(newOpt);
+                matched = strVal;
+            }
+            el.value = matched;
+        } else {
+            el.value = strVal;
+        }
+    }
+
+    function applySeatBlock(sel, direction) {
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+
+        const isDep = direction === 'departure';
+        const d = opt.dataset;
+        const prefix = isDep ? 'departure_legs[0]' : 'arrival_legs[0]';
+        const setByName = (name, val) => setFieldOrSelectValue(document.querySelector(`[name="${name}"]`), val || '');
+
+        setByName(isDep ? 'departure_pnr' : 'arrival_pnr', d.pnr);
+        setByName(`${prefix}[airline]`, d.airline);
+        setByName(`${prefix}[flight]`, d.flight);
+        setByName(`${prefix}[from]`, d.from);
+        setByName(`${prefix}[to]`, d.to);
+        setByName(`${prefix}[date]`, d.date);
+        setByName(`${prefix}[dep_time]`, d.depTime);
+        setByName(`${prefix}[arr_time]`, d.arrTime);
+    }
+
+    function scanFlightTicket(direction, btn) {
+        const isDep = direction === 'departure';
+        const fileInput = document.getElementById(isDep ? 'depTicketFileInput' : 'arrTicketFileInput');
+        if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+            alert('Pehle ' + (isDep ? 'Departure' : 'Arrival / Return') + ' ticket PDF ya Image select karein.');
+            return;
+        }
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="mdi mdi-loading mdi-spin"></i> Reading...';
+
+        const fd = new FormData();
+        fd.append('ticket_file', fileInput.files[0]);
+        fd.append('_token', '{{ csrf_token() }}');
+
+        fetch('{{ route('report.flight.scan-ticket') }}', {
+            method: 'POST',
+            body: fd,
+            headers: { 'Accept': 'application/json' },
+        })
+        .then(r => r.json().then(j => ({ ok: r.ok, j })))
+        .then(({ ok, j }) => {
+            if (!ok || !j.success) {
+                alert(j.message || 'Ticket read nahi ho saka. Image upload karke try karein.');
+                return;
+            }
+            const data = j.data || {};
+            const pnrInput = document.querySelector(`input[name="${isDep ? 'departure_pnr' : 'arrival_pnr'}"]`);
+            if (pnrInput && data.pnr) pnrInput.value = data.pnr;
+
+            const legs = Array.isArray(data.legs) ? data.legs : [];
+            const prefix = isDep ? 'departure_legs' : 'arrival_legs';
+            const container = document.getElementById(isDep ? 'departureLegsContainer' : 'arrivalLegsContainer');
+
+            // Remove old connecting legs before populating new ones
+            container.querySelectorAll('.flight-leg-row:not([data-leg="0"])').forEach(el => el.remove());
+
+            legs.forEach((leg, i) => {
+                if (i > 0) {
+                    addFlightLeg(direction);
+                }
+                const rows = container.querySelectorAll('.flight-leg-row');
+                const row = rows[i];
+                if (!row) return;
+                const setVal = (key, val) => {
+                    const inp = row.querySelector(`[name$="[${key}]"]`);
+                    if (inp && val) setFieldOrSelectValue(inp, val);
+                };
+                setVal('airline', leg.airline || '');
+                setVal('flight', (leg.flight || '').toUpperCase());
+                setVal('from', (leg.from || '').toUpperCase());
+                setVal('to', (leg.to || '').toUpperCase());
+                setVal('date', leg.date || '');
+                setVal('dep_time', leg.dep_time || leg.time || '');
+                setVal('arr_time', leg.arr_time || '');
+                setVal('layover', leg.layover || '');
+            });
+
+            const alertBox = document.getElementById('flightAdditionAlertBox');
+            if (alertBox) {
+                alertBox.className = 'alert alert-success py-2 px-3 small mb-2';
+                alertBox.innerHTML = `<i class="mdi mdi-check-circle me-1"></i><strong>Ticket Auto-Read Success!</strong> PNR: <strong>${data.pnr || '—'}</strong> · ${legs.length} leg(s) filled. Please verify before saving.`;
+                alertBox.classList.remove('d-none');
+            }
+        })
+        .catch(() => {
+            alert('Ticket scan failed. Please check internet/API and try again.');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        });
+    }
 
     function openFlightAdditionModal() {
         document.getElementById('flightAdditionAlertBox').classList.add('d-none');

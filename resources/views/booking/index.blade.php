@@ -46,6 +46,12 @@
                                             <i class="mdi mdi-plus"></i> Add Booking
                                         </a>
                                     @endcan
+                                    @can('booking_view')
+                                        <a href="{{ route('booking.prefix-report') }}"
+                                            class="btn btn-outline-dark btn-sm d-flex gap-1 align-items-center" title="Prefix Gap Check Report">
+                                            <i class="mdi mdi-format-list-numbered"></i> Prefix Check
+                                        </a>
+                                    @endcan
                                     @can('booking_trash_view')
                                         <a href="{{ route('booking.trash') }}"
                                             class="btn btn-danger btn-sm d-flex gap-1 align-items-center">

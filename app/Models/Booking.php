@@ -343,6 +343,11 @@ class Booking extends Model
         return $this->hasMany(BookingVisa::class);
     }
 
+    public function auditLogs()
+    {
+        return $this->hasMany(BookingAuditLog::class)->orderByDesc('id');
+    }
+
     public function roomAllocations()
     {
         return $this->hasMany(BookingPersonRoomAllocation::class, 'booking_id');

@@ -447,6 +447,34 @@ class FlightReportController extends Controller
             ->unique()->toArray();
         $allAirlines = array_values(array_unique(array_filter(array_merge($registeredAirlines, $bookingAirlines))));
 
+        // Active Flight Seat Blocks (PNR Inventory) with live remaining seats
+        $seatBlocks = \App\Models\FlightSeatBlock::where('status', 'active')
+            ->orderByDesc('id')
+            ->get();
+        if ($seatBlocks->isNotEmpty()) {
+            $blockPnrs = $seatBlocks->flatMap(fn($v) => [strtoupper(trim((string)$v->pnr)), strtoupper(trim((string)$v->return_pnr))])->filter()->unique()->values();
+            $assignedPersons = BookingPerson::whereHas('booking', fn($q) => $q->whereNull('deleted_at'))
+                ->where(function ($q) use ($blockPnrs) {
+                    $q->whereIn('departure_pnr', $blockPnrs->all())
+                      ->orWhereIn('arrival_pnr', $blockPnrs->all());
+                })
+                ->get(['id', 'departure_pnr', 'arrival_pnr']);
+
+            $seatBlocks = $seatBlocks->map(function ($blk) use ($assignedPersons) {
+                $pnr = strtoupper(trim((string)$blk->pnr));
+                $retPnr = strtoupper(trim((string)$blk->return_pnr));
+                $used = $assignedPersons->filter(function ($p) use ($pnr, $retPnr) {
+                    $dp = strtoupper(trim((string)$p->departure_pnr));
+                    $ap = strtoupper(trim((string)$p->arrival_pnr));
+                    return ($pnr !== '' && ($dp === $pnr || $ap === $pnr))
+                        || ($retPnr !== '' && ($dp === $retPnr || $ap === $retPnr));
+                })->count();
+                $blk->assigned_seats = $used;
+                $blk->remaining_seats = max(0, (int)$blk->total_seats - $used);
+                return $blk;
+            });
+        }
+
         return compact(
             'bookings',
             'totalBookings',
@@ -457,6 +485,7 @@ class FlightReportController extends Controller
             'totalFlightCharges',
             'packages',
             'allAirlines',
+            'seatBlocks',
             'search',
             'airline',
             'flightType',
@@ -780,5 +809,173 @@ class FlightReportController extends Controller
             'success' => true,
             'message' => count($personIds) . ' Haji(s) ko Flight Itinerary & Tickets successfully assign ho gaye hain!',
         ]);
+    }
+
+    /**
+     * Auto-read flight e-ticket (Image via Groq Vision, PDF via pure-PHP text extraction + Groq Chat).
+     */
+    public function scanTicket(Request $request)
+    {
+        $this->authorize('flight_report_view');
+
+        $request->validate([
+            'ticket_file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+        ]);
+
+        $apiKey = env('GROQ_API_KEY') ?: config('services.groq.api_key');
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'GROQ_API_KEY is not configured in .env.',
+            ], 422);
+        }
+
+        $file = $request->file('ticket_file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $isPdf = $ext === 'pdf' || str_contains(strtolower((string)$file->getMimeType()), 'pdf');
+
+        $prompt = <<<'PROMPT'
+You are an expert airline e-ticket parser. Extract flight itinerary details as STRICT JSON only (no markdown, no explanation).
+
+Return this exact JSON schema:
+{
+  "pnr": "",
+  "legs": [
+    {
+      "airline": "",
+      "flight": "",
+      "from": "",
+      "to": "",
+      "date": "",
+      "dep_time": "",
+      "arr_time": "",
+      "layover": ""
+    }
+  ]
+}
+
+RULES:
+- "pnr": Booking Reference / PNR / Confirmation code (uppercase, e.g. "4UMQ2X").
+- "from" and "to": 3-letter IATA airport codes uppercase (e.g. "KHI", "DXB", "JED", "MED").
+- "flight": Airline code + number (e.g. "9P-600", "EK 601", "SV 701").
+- "date": ISO format "YYYY-MM-DD".
+- "dep_time" and "arr_time": 12-hour format with AM/PM if present (e.g. "02:30 AM", "11:15 PM").
+- If multiple connecting flight legs appear on the ticket, list them in chronological order.
+PROMPT;
+
+        try {
+            $model = env('GROQ_VISION_MODEL') ?: config('services.groq.vision_model') ?: 'qwen/qwen3.8-27b';
+
+            if ($isPdf) {
+                $rawText = $this->extractTextFromPdf($file->getRealPath());
+                if (strlen(trim($rawText)) < 20) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'This PDF looks scanned (no selectable text). Please upload a screenshot/image (JPG/PNG) of the ticket for Vision OCR.',
+                    ], 422);
+                }
+                $messages = [
+                    [
+                        'role' => 'user',
+                        'content' => $prompt . "\n\nTICKET TEXT:\n" . mb_substr($rawText, 0, 8000),
+                    ],
+                ];
+            } else {
+                $mime = $file->getMimeType() ?: 'image/jpeg';
+                $b64 = base64_encode(file_get_contents($file->getRealPath()));
+                $dataUri = 'data:' . $mime . ';base64,' . $b64;
+                $messages = [
+                    [
+                        'role' => 'user',
+                        'content' => [
+                            ['type' => 'text', 'text' => $prompt],
+                            ['type' => 'image_url', 'image_url' => ['url' => $dataUri]],
+                        ],
+                    ],
+                ];
+            }
+
+            $response = \Illuminate\Support\Facades\Http::withToken($apiKey)
+                ->timeout(45)
+                ->post('https://api.groq.com/openai/v1/chat/completions', [
+                    'model'       => $model,
+                    'messages'    => $messages,
+                    'temperature' => 0,
+                    'max_tokens'  => 900,
+                ]);
+
+            if (!$response->successful()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ticket OCR API error (' . $response->status() . ').',
+                ], 502);
+            }
+
+            $content = (string) $response->json('choices.0.message.content', '');
+            $content = preg_replace('/^```(?:json)?\s*|\s*```$/im', '', trim($content));
+            $parsed = json_decode($content, true);
+            if (!is_array($parsed) && preg_match('/\{[\s\S]*\}/', $content, $jm)) {
+                $parsed = json_decode($jm[0], true);
+            }
+
+            if (!is_array($parsed)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Could not parse ticket details from AI response.',
+                ], 422);
+            }
+
+            return response()->json([
+                'success' => true,
+                'source'  => $isPdf ? 'pdf_text_ai' : 'vision_ai',
+                'data'    => [
+                    'pnr'  => strtoupper(trim((string) ($parsed['pnr'] ?? ''))),
+                    'legs' => is_array($parsed['legs'] ?? null) ? array_values($parsed['legs']) : [],
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ticket scan failed: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Pure-PHP PDF text extractor (no external pdftotext binary required).
+     */
+    private function extractTextFromPdf(string $path): string
+    {
+        $content = @file_get_contents($path);
+        if (!$content) return '';
+
+        $text = '';
+        if (preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $content, $streams)) {
+            foreach ($streams[1] as $raw) {
+                $decoded = @gzuncompress($raw);
+                if ($decoded === false) {
+                    $decoded = @gzinflate($raw);
+                }
+                if ($decoded === false) {
+                    $decoded = $raw;
+                }
+                if (preg_match_all('/\(([^()]*)\)\s*Tj/s', $decoded, $tj)) {
+                    $text .= ' ' . implode(' ', $tj[1]);
+                }
+                if (preg_match_all('/\[(.*?)\]\s*TJ/s', $decoded, $tjs)) {
+                    foreach ($tjs[1] as $arr) {
+                        if (preg_match_all('/\(([^()]*)\)/s', $arr, $parts)) {
+                            $text .= ' ' . implode('', $parts[1]);
+                        }
+                    }
+                }
+                $text .= "\n";
+            }
+        }
+
+        // Unescape basic PDF escape sequences
+        $text = str_replace(['\\(', '\\)', '\\\\'], ['(', ')', '\\'], $text);
+        $text = preg_replace('/[^\x20-\x7E\r\n]/', ' ', $text);
+        return trim(preg_replace('/[ \t]+/', ' ', $text));
     }
 }

@@ -550,6 +550,7 @@
                                                 </button>
                                             </div>
                                         </div>
+                                        <input type="hidden" name="persons[{{ $i }}][id]" value="{{ $person->id ?? '' }}">
                                         <input type="hidden" name="persons[{{ $i }}][room_number]" value="{{ $person->room_number ?? '' }}">
                                         <input type="hidden" name="persons[{{ $i }}][room_type]" value="{{ $person->room_type ?? '' }}">
                                         <input type="hidden" name="persons[{{ $i }}][hotel_name]" value="{{ $person->hotel_name ?? '' }}">
@@ -1510,6 +1511,65 @@
                             </div>
                         </div>
 
+                    {{-- SECTION 10: Booking Audit History --}}
+                    <div class="card mb-0 border shadow-sm booking-section-card" id="tab-history">
+                        <div class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between">
+                            <h5 class="card-title m-0 fs-15 fw-bold text-dark">
+                                <i class="mdi mdi-history text-primary me-2"></i>10. Booking History & Audit Log
+                                <span class="badge bg-secondary-subtle text-secondary border ms-2 fs-11">{{ $booking->auditLogs->count() }} Events</span>
+                            </h5>
+                            <a href="#top" class="text-muted fs-12 text-decoration-none"><i class="mdi mdi-arrow-up"></i> Top</a>
+                        </div>
+                        <div class="card-body p-3">
+                            @if($booking->auditLogs->isNotEmpty())
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 150px;">Date & Time</th>
+                                                <th style="width: 130px;">User</th>
+                                                <th style="width: 110px;">Action</th>
+                                                <th>Details / Changes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($booking->auditLogs as $log)
+                                                <tr>
+                                                    <td class="small text-muted">{{ $log->created_at?->format('d M Y, h:i A') }}</td>
+                                                    <td class="small fw-semibold">{{ $log->user?->name ?? 'System' }}</td>
+                                                    <td>
+                                                        <span class="badge bg-{{ $log->action === 'trashed' ? 'danger' : ($log->action === 'restored' ? 'success' : 'primary') }}-subtle text-{{ $log->action === 'trashed' ? 'danger' : ($log->action === 'restored' ? 'success' : 'primary') }} border text-capitalize">
+                                                            {{ str_replace('_', ' ', $log->action) }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="small">
+                                                        @if(!empty($log->changes) && is_array($log->changes))
+                                                            @foreach($log->changes as $field => $diff)
+                                                                <div class="mb-1">
+                                                                    <strong class="text-capitalize">{{ str_replace('_', ' ', $field) }}:</strong>
+                                                                    <span class="text-danger text-decoration-line-through">{{ is_scalar($diff['old'] ?? null) && ($diff['old'] ?? '') !== '' ? $diff['old'] : 'empty' }}</span>
+                                                                    →
+                                                                    <span class="text-success fw-semibold">{{ is_scalar($diff['new'] ?? null) && ($diff['new'] ?? '') !== '' ? $diff['new'] : 'empty' }}</span>
+                                                                </div>
+                                                            @endforeach
+                                                        @else
+                                                            {{ $log->summary ?: '—' }}
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @else
+                                <div class="text-center text-muted py-3 small">
+                                    <i class="mdi mdi-history fs-20 d-block mb-1"></i>
+                                    Is booking par abhi koi edit history record nahi hai. Agli edit se saari changes yahan automatically save hongi.
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
                     </div>{{-- end booking-sections-wrapper --}}
                 </form>
             </div>
@@ -1792,6 +1852,11 @@
             }
         }
 
+        function setElText(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
         function updateBrochureRates(pkg) {
             if (!pkg) {
                 currentPkgRates = {
@@ -1800,32 +1865,30 @@
                     az_quad: 0, az_triple: 0, az_double: 0
                 };
 
-                document.getElementById('lbl_maktab_c_zone').textContent = 'ZONE —';
-                const elCS = document.getElementById('disp_c_sharing_pkr');
-                if (elCS) elCS.textContent = '0.00';
-                const elCSusd = document.getElementById('disp_c_sharing_usd');
-                if (elCSusd) elCSusd.textContent = '$ 0.00';
+                setElText('lbl_maktab_c_zone', 'ZONE —');
+                setElText('disp_c_sharing_pkr', '0.00');
+                setElText('disp_c_sharing_usd', '$ 0.00');
 
-                document.getElementById('disp_c_quad_pkr').textContent = '0.00';
-                document.getElementById('disp_c_triple_pkr').textContent = '0.00';
-                document.getElementById('disp_c_double_pkr').textContent = '0.00';
-                document.getElementById('disp_c_quad_usd').textContent = '$ 0.00';
-                document.getElementById('disp_c_triple_usd').textContent = '$ 0.00';
-                document.getElementById('disp_c_double_usd').textContent = '$ 0.00';
+                setElText('disp_c_quad_pkr', '0.00');
+                setElText('disp_c_triple_pkr', '0.00');
+                setElText('disp_c_double_pkr', '0.00');
+                setElText('disp_c_quad_usd', '$ 0.00');
+                setElText('disp_c_triple_usd', '$ 0.00');
+                setElText('disp_c_double_usd', '$ 0.00');
 
-                document.getElementById('disp_a_quad_pkr').textContent = '0.00';
-                document.getElementById('disp_a_triple_pkr').textContent = '0.00';
-                document.getElementById('disp_a_double_pkr').textContent = '0.00';
-                document.getElementById('disp_a_quad_usd').textContent = '$ 0.00';
-                document.getElementById('disp_a_triple_usd').textContent = '$ 0.00';
-                document.getElementById('disp_a_double_usd').textContent = '$ 0.00';
+                setElText('disp_a_quad_pkr', '0.00');
+                setElText('disp_a_triple_pkr', '0.00');
+                setElText('disp_a_double_pkr', '0.00');
+                setElText('disp_a_quad_usd', '$ 0.00');
+                setElText('disp_a_triple_usd', '$ 0.00');
+                setElText('disp_a_double_usd', '$ 0.00');
 
-                document.getElementById('disp_az_quad_pkr').textContent = '0.00 PKR';
-                document.getElementById('disp_az_triple_pkr').textContent = '0.00 PKR';
-                document.getElementById('disp_az_double_pkr').textContent = '0.00 PKR';
-                document.getElementById('disp_az_quad_usd').textContent = '$ 0.00';
-                document.getElementById('disp_az_triple_usd').textContent = '$ 0.00';
-                document.getElementById('disp_az_double_usd').textContent = '$ 0.00';
+                setElText('disp_az_quad_pkr', '0.00 PKR');
+                setElText('disp_az_triple_pkr', '0.00 PKR');
+                setElText('disp_az_double_pkr', '0.00 PKR');
+                setElText('disp_az_quad_usd', '$ 0.00');
+                setElText('disp_az_triple_usd', '$ 0.00');
+                setElText('disp_az_double_usd', '$ 0.00');
 
                 updateMaktabCardsVisibility();
                 calculateMultiRoomCost();
@@ -1876,36 +1939,34 @@
 
             // Update Maktab C Zone label
             const zoneLabel = pkg.camp_zone || pkg.zone || 'ZONE 5';
-            document.getElementById('lbl_maktab_c_zone').textContent = zoneLabel.startsWith('ZONE') ? zoneLabel : ('ZONE ' + zoneLabel);
+            setElText('lbl_maktab_c_zone', zoneLabel.startsWith('ZONE') ? zoneLabel : ('ZONE ' + zoneLabel));
 
             // Update Maktab C displays
-            const elCS = document.getElementById('disp_c_sharing_pkr');
-            if (elCS) elCS.textContent = cSharing > 0 ? (formatPkr(cSharing) + '.') : '0.00';
-            const elCSusd = document.getElementById('disp_c_sharing_usd');
-            if (elCSusd) elCSusd.textContent = cSharingUsd > 0 ? ('$ ' + formatPkr(cSharingUsd) + '.') : '$ 0.00';
+            setElText('disp_c_sharing_pkr', cSharing > 0 ? (formatPkr(cSharing) + '.') : '0.00');
+            setElText('disp_c_sharing_usd', cSharingUsd > 0 ? ('$ ' + formatPkr(cSharingUsd) + '.') : '$ 0.00');
 
-            document.getElementById('disp_c_quad_pkr').textContent = cQuad > 0 ? (formatPkr(cQuad) + '.') : '0.00';
-            document.getElementById('disp_c_triple_pkr').textContent = cTriple > 0 ? (formatPkr(cTriple) + '.') : '0.00';
-            document.getElementById('disp_c_double_pkr').textContent = cDouble > 0 ? (formatPkr(cDouble) + '.') : '0.00';
-            document.getElementById('disp_c_quad_usd').textContent = cQuadUsd > 0 ? ('$ ' + formatPkr(cQuadUsd) + '.') : '$ 0.00';
-            document.getElementById('disp_c_triple_usd').textContent = cTripleUsd > 0 ? ('$ ' + formatPkr(cTripleUsd) + '.') : '$ 0.00';
-            document.getElementById('disp_c_double_usd').textContent = cDoubleUsd > 0 ? ('$ ' + formatPkr(cDoubleUsd) + '.') : '$ 0.00';
+            setElText('disp_c_quad_pkr', cQuad > 0 ? (formatPkr(cQuad) + '.') : '0.00');
+            setElText('disp_c_triple_pkr', cTriple > 0 ? (formatPkr(cTriple) + '.') : '0.00');
+            setElText('disp_c_double_pkr', cDouble > 0 ? (formatPkr(cDouble) + '.') : '0.00');
+            setElText('disp_c_quad_usd', cQuadUsd > 0 ? ('$ ' + formatPkr(cQuadUsd) + '.') : '$ 0.00');
+            setElText('disp_c_triple_usd', cTripleUsd > 0 ? ('$ ' + formatPkr(cTripleUsd) + '.') : '$ 0.00');
+            setElText('disp_c_double_usd', cDoubleUsd > 0 ? ('$ ' + formatPkr(cDoubleUsd) + '.') : '$ 0.00');
 
             // Update Maktab A displays
-            document.getElementById('disp_a_quad_pkr').textContent = aQuad > 0 ? (formatPkr(aQuad) + '.') : '0.00';
-            document.getElementById('disp_a_triple_pkr').textContent = aTriple > 0 ? (formatPkr(aTriple) + '.') : '0.00';
-            document.getElementById('disp_a_double_pkr').textContent = aDouble > 0 ? (formatPkr(aDouble) + '.') : '0.00';
-            document.getElementById('disp_a_quad_usd').textContent = aQuadUsd > 0 ? ('$ ' + formatPkr(aQuadUsd) + '.') : '$ 0.00';
-            document.getElementById('disp_a_triple_usd').textContent = aTripleUsd > 0 ? ('$ ' + formatPkr(aTripleUsd) + '.') : '$ 0.00';
-            document.getElementById('disp_a_double_usd').textContent = aDoubleUsd > 0 ? ('$ ' + formatPkr(aDoubleUsd) + '.') : '$ 0.00';
+            setElText('disp_a_quad_pkr', aQuad > 0 ? (formatPkr(aQuad) + '.') : '0.00');
+            setElText('disp_a_triple_pkr', aTriple > 0 ? (formatPkr(aTriple) + '.') : '0.00');
+            setElText('disp_a_double_pkr', aDouble > 0 ? (formatPkr(aDouble) + '.') : '0.00');
+            setElText('disp_a_quad_usd', aQuadUsd > 0 ? ('$ ' + formatPkr(aQuadUsd) + '.') : '$ 0.00');
+            setElText('disp_a_triple_usd', aTripleUsd > 0 ? ('$ ' + formatPkr(aTripleUsd) + '.') : '$ 0.00');
+            setElText('disp_a_double_usd', aDoubleUsd > 0 ? ('$ ' + formatPkr(aDoubleUsd) + '.') : '$ 0.00');
 
             // Update Azizia displays
-            document.getElementById('disp_az_quad_pkr').textContent = azQuad > 0 ? (formatPkr(azQuad) + '. PKR') : '0.00 PKR';
-            document.getElementById('disp_az_triple_pkr').textContent = azTriple > 0 ? (formatPkr(azTriple) + '. PKR') : '0.00 PKR';
-            document.getElementById('disp_az_double_pkr').textContent = azDouble > 0 ? (formatPkr(azDouble) + '. PKR') : '0.00 PKR';
-            document.getElementById('disp_az_quad_usd').textContent = azQuadUsd > 0 ? ('Per Person $ ' + formatPkr(azQuadUsd)) : '$ 0.00';
-            document.getElementById('disp_az_triple_usd').textContent = azTripleUsd > 0 ? ('Per Person $ ' + formatPkr(azTripleUsd)) : '$ 0.00';
-            document.getElementById('disp_az_double_usd').textContent = azDoubleUsd > 0 ? ('Per Person $ ' + formatPkr(azDoubleUsd)) : '$ 0.00';
+            setElText('disp_az_quad_pkr', azQuad > 0 ? (formatPkr(azQuad) + '. PKR') : '0.00 PKR');
+            setElText('disp_az_triple_pkr', azTriple > 0 ? (formatPkr(azTriple) + '. PKR') : '0.00 PKR');
+            setElText('disp_az_double_pkr', azDouble > 0 ? (formatPkr(azDouble) + '. PKR') : '0.00 PKR');
+            setElText('disp_az_quad_usd', azQuadUsd > 0 ? ('Per Person $ ' + formatPkr(azQuadUsd)) : '$ 0.00');
+            setElText('disp_az_triple_usd', azTripleUsd > 0 ? ('Per Person $ ' + formatPkr(azTripleUsd)) : '$ 0.00');
+            setElText('disp_az_double_usd', azDoubleUsd > 0 ? ('Per Person $ ' + formatPkr(azDoubleUsd)) : '$ 0.00');
 
             updateMaktabCardsVisibility();
             calculateMultiRoomCost();
@@ -2261,19 +2322,21 @@
         function buildHotelOptions(placeFilter = '', selectedHotel = '') {
             let opts = `<option value="">-- Select from Hotel CRUD --</option>`;
             const filter = (placeFilter || '').toLowerCase().trim();
+            const cleanSel = (selectedHotel || '').replace(/\(.*?\)/g, '').trim().toLowerCase();
+            const exactHotel = cleanSel ? hotelsData.find(h => (h.name || '').replace(/\(.*?\)/g, '').trim().toLowerCase() === cleanSel) : null;
             let hasMatch = false;
             hotelsData.forEach(h => {
                 const hPlace = (h.place || '').toLowerCase();
                 let match = true;
                 if (filter) {
                     if (filter === 'makkah') match = hPlace.includes('makkah') || hPlace.includes('mecca');
-                    else if (filter === 'madinah') match = hPlace.includes('madinah') || hPlace.includes('medina');
-                    else if (filter === 'azizia') match = hPlace.includes('azizia');
+                    else if (filter === 'madinah') match = hPlace.includes('madina') || hPlace.includes('medina');
+                    else if (filter === 'azizia') match = hPlace.includes('azizia') || hPlace.includes('aziziya');
                     else if (filter === 'mina') match = hPlace.includes('mina') || hPlace.includes('arafat') || hPlace.includes('hajj');
                 }
-                const isSelected = (!hasMatch && isHotelMatch(h.name, selectedHotel));
+                const isSelected = (!hasMatch && (exactHotel ? h.id === exactHotel.id : isHotelMatch(h.name, selectedHotel)));
                 if (isSelected) hasMatch = true;
-                opts += `<option value="${escapeHtml(h.name)}" data-place="${escapeHtml(hPlace)}" ${isSelected ? 'selected' : ''} ${match ? '' : 'style="display:none;"'}>
+                opts += `<option value="${escapeHtml(h.name)}" data-place="${escapeHtml(hPlace)}" ${isSelected ? 'selected' : ''} ${match || isSelected ? '' : 'style="display:none;"'}>
                     ${escapeHtml(h.name)} (${escapeHtml(h.place || 'Hotel')})
                 </option>`;
             });

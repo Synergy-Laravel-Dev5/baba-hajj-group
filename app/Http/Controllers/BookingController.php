@@ -568,7 +568,7 @@ class BookingController extends Controller
     public function edit($id, Request $request)
     {
         $this->authorize('booking_edit');
-        $booking     = Booking::with(['package', 'persons', 'hotels', 'transports', 'visas'])->findOrFail($id);
+        $booking     = Booking::with(['package', 'persons', 'hotels', 'transports', 'visas', 'auditLogs.user'])->findOrFail($id);
         $packageType = strtolower($request->get('package_type', $booking->package_type ?: session('dashboard_package', 'hajj')));
         if (!in_array($packageType, ['hajj', 'umrah'])) {
             $packageType = 'hajj';
@@ -791,8 +791,21 @@ class BookingController extends Controller
         try {
             $existingBookingHb = $booking->persons()->whereNotNull('hb_number')->where('hb_number', '!=', '')->value('hb_number');
 
-            // Snapshot existing per-person Flight Report fields & extra documents before recreating persons
+            // Capture snapshot for Audit Log diff
+            $trackedFields = [
+                'client_id', 'company_id', 'package_id', 'camp', 'care_of', 'cnic', 'phone',
+                'no_of_pax', 'package_cost', 'visa_charges', 'flight_charges', 'flight_charges_less',
+                'other_charges', 'qurbani_charges', 'discount', 'commission',
+                'total_amount', 'total_received', 'balance', 'costing_notes', 'remarks', 'status',
+            ];
+            $oldSnapshot = [];
+            foreach ($trackedFields as $tf) {
+                $oldSnapshot[$tf] = $booking->getOriginal($tf);
+            }
+
+            // Snapshot existing persons (for in-place update — NEVER delete/recreate so IDs stay intact!)
             $existingPersons = $booking->persons()->get()->values();
+            $existingById = $existingPersons->keyBy('id');
             $existingDocsByPersonId = \App\Models\PersonDocument::where('booking_id', $booking->id)->get()->keyBy('person_id');
             $flightFields = [
                 'departure_airline', 'departure_flight', 'departure_from', 'departure_to',
@@ -825,7 +838,20 @@ class BookingController extends Controller
 
             $booking->update($bookingData);
 
-            $booking->persons()->delete();
+            // Compute audit diff for booking fields
+            $auditChanges = [];
+            foreach ($trackedFields as $tf) {
+                $oldVal = $oldSnapshot[$tf] ?? null;
+                $newVal = $booking->{$tf} ?? null;
+                $oldNorm = is_numeric($oldVal) ? (string)(float)$oldVal : trim((string)($oldVal ?? ''));
+                $newNorm = is_numeric($newVal) ? (string)(float)$newVal : trim((string)($newVal ?? ''));
+                if ($oldNorm !== $newNorm) {
+                    $auditChanges[$tf] = ['old' => $oldVal, 'new' => $newVal];
+                }
+            }
+            $keptPersonIds = [];
+            $addedPersonNames = [];
+            $removedPersonNames = [];
 
             if ($request->has('persons') && is_array($request->persons)) {
                 $uploadDir = public_path('uploads/booking_persons');
@@ -871,17 +897,21 @@ class BookingController extends Controller
 
                         $pData['ticket_status'] = !empty($p['ticket_status']) ? $p['ticket_status'] : 'on_ticket';
 
-                        // Match previous person record to preserve Flight Report fields & uploaded visa/docs
+                        // Match existing person in-place (id -> passport -> name -> index) so person_id NEVER changes!
                         $matchedPrev = null;
+                        $submittedId = !empty($p['id']) ? (int)$p['id'] : 0;
+                        if ($submittedId && $existingById->has($submittedId) && !in_array($submittedId, $keptPersonIds, true)) {
+                            $matchedPrev = $existingById->get($submittedId);
+                        }
                         $pPassportUpper = strtoupper(trim((string)($p['passport_number'] ?? '')));
                         $pNameUpper = strtoupper(trim((string)($pData['full_name'] ?? '')));
-                        if ($pPassportUpper !== '') {
-                            $matchedPrev = $existingPersons->first(fn($ep) => strtoupper(trim((string)$ep->passport_number)) === $pPassportUpper);
+                        if (!$matchedPrev && $pPassportUpper !== '') {
+                            $matchedPrev = $existingPersons->first(fn($ep) => !in_array($ep->id, $keptPersonIds, true) && strtoupper(trim((string)$ep->passport_number)) === $pPassportUpper);
                         }
                         if (!$matchedPrev && $pNameUpper !== '') {
-                            $matchedPrev = $existingPersons->first(fn($ep) => strtoupper(trim((string)$ep->full_name)) === $pNameUpper);
+                            $matchedPrev = $existingPersons->first(fn($ep) => !in_array($ep->id, $keptPersonIds, true) && strtoupper(trim((string)$ep->full_name)) === $pNameUpper);
                         }
-                        if (!$matchedPrev && isset($existingPersons[$index])) {
+                        if (!$matchedPrev && isset($existingPersons[$index]) && !in_array($existingPersons[$index]->id, $keptPersonIds, true)) {
                             $matchedPrev = $existingPersons[$index];
                         }
                         if ($matchedPrev) {
@@ -958,8 +988,17 @@ class BookingController extends Controller
                             $pData['portal_password'] = $p['existing_portal_password'];
                         }
 
-                        unset($pData['existing_photo'], $pData['existing_passport_image'], $pData['existing_medical_document'], $pData['existing_id_document'], $pData['existing_portal_password']);
-                        $createdPerson = $booking->persons()->create($pData);
+                        unset($pData['id'], $pData['existing_photo'], $pData['existing_passport_image'], $pData['existing_medical_document'], $pData['existing_id_document'], $pData['existing_portal_password']);
+                        if ($matchedPrev) {
+                            // In-place update preserves person_id for documents, visas, flights, rooming & bus seats!
+                            $matchedPrev->update($pData);
+                            $createdPerson = $matchedPrev;
+                            $keptPersonIds[] = $matchedPrev->id;
+                        } else {
+                            $createdPerson = $booking->persons()->create($pData);
+                            $keptPersonIds[] = $createdPerson->id;
+                            $addedPersonNames[] = $createdPerson->full_name;
+                        }
 
                         $prevDoc = isset($matchedPrev) && $matchedPrev ? $existingDocsByPersonId->get($matchedPrev->id) : null;
                         \App\Models\PersonDocument::updateOrCreate(
@@ -977,6 +1016,14 @@ class BookingController extends Controller
                                 'email'       => $prevDoc?->email,
                             ]
                         );
+                    }
+                }
+
+                // Remove only persons explicitly dropped by the user on edit
+                foreach ($existingPersons as $ep) {
+                    if (!in_array($ep->id, $keptPersonIds, true)) {
+                        $removedPersonNames[] = $ep->full_name;
+                        $ep->delete();
                     }
                 }
             }
@@ -1035,6 +1082,19 @@ class BookingController extends Controller
 
             logUserActivity('Booking Updated', 'Package: ' . $booking->package_type . ' | Total: ' . $booking->total_amount, $booking->id, 'Booking');
 
+            if (!empty($addedPersonNames)) {
+                $auditChanges['persons_added'] = ['old' => null, 'new' => implode(', ', $addedPersonNames)];
+            }
+            if (!empty($removedPersonNames)) {
+                $auditChanges['persons_removed'] = ['old' => implode(', ', $removedPersonNames), 'new' => null];
+            }
+            \App\Models\BookingAuditLog::record(
+                $booking->id,
+                'updated',
+                !empty($auditChanges) ? (count($auditChanges) . ' field(s) updated') : 'Booking saved (no field diff)',
+                $auditChanges
+            );
+
             DB::commit();
 
             return redirect()->route('booking.index', ['package' => $booking->package_type])
@@ -1063,7 +1123,59 @@ class BookingController extends Controller
 
         $booking->delete();
 
+        \App\Models\BookingAuditLog::record($booking->id, 'trashed', 'Booking moved to Trash');
+
         return redirect()->route('booking.index')->with('success', 'Moved to trash.');
+    }
+
+    public function prefixReport(Request $request)
+    {
+        $this->authorize('booking_view');
+
+        $allBookings = Booking::withTrashed()
+            ->with(['client', 'company', 'persons', 'package'])
+            ->get();
+
+        $groups = [];
+        foreach ($allBookings as $b) {
+            $pfx = trim((string) $b->booking_prefix);
+            if (preg_match('/^([A-Za-z]+)\s*0*(\d+)$/', $pfx, $m)) {
+                $alpha = strtoupper($m[1]);
+                $num = (int) $m[2];
+                $groups[$alpha][$num][] = $b;
+            }
+        }
+
+        $report = [];
+        $summary = ['active' => 0, 'trash' => 0, 'missing' => 0, 'duplicate' => 0];
+
+        foreach ($groups as $alpha => $numMap) {
+            $maxNum = max(array_keys($numMap));
+            $items = [];
+            for ($n = 1; $n <= $maxNum; $n++) {
+                $code = $alpha . ' ' . str_pad($n, 2, '0', STR_PAD_LEFT);
+                $matches = $numMap[$n] ?? [];
+                if (empty($matches)) {
+                    $status = 'missing';
+                    $summary['missing']++;
+                } elseif (count($matches) > 1) {
+                    $status = 'duplicate';
+                    $summary['duplicate']++;
+                } else {
+                    $status = $matches[0]->trashed() ? 'trash' : 'active';
+                    $summary[$status]++;
+                }
+                $items[] = [
+                    'code'     => $code,
+                    'num'      => $n,
+                    'status'   => $status,
+                    'bookings' => $matches,
+                ];
+            }
+            $report[$alpha] = $items;
+        }
+
+        return view('booking.prefix_report', compact('report', 'summary'));
     }
 
     public function trash()
@@ -1078,6 +1190,8 @@ class BookingController extends Controller
         $this->authorize('booking_restore');
         $booking = Booking::onlyTrashed()->with(['client', 'company'])->findOrFail($id);
         $booking->restore();
+
+        \App\Models\BookingAuditLog::record($booking->id, 'restored', 'Booking restored from Trash');
 
         logUserActivity(
             'Booking Restored',

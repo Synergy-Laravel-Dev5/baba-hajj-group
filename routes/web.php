@@ -30,6 +30,8 @@ use App\Http\Controllers\RouteController;
 use App\Http\Controllers\TravelRouteController;
 use App\Http\Controllers\TransportAllocationController;
 use App\Http\Controllers\VisaDocumentController;
+use App\Http\Controllers\HajjReadinessController;
+use App\Http\Controllers\FlightSeatBlockController;
 use App\Http\Controllers\ArrivalGroupController;
 use App\Http\Controllers\DepartureGroupController;
 use App\Http\Controllers\HajiGroupController;
@@ -152,6 +154,7 @@ Route::middleware('auth')->group(function () {
                 Route::put('update/{id}',  'update')->name('booking.update');
                 Route::delete('delete/{id}', 'destroy')->name('booking.delete');
                 Route::get('trash',        'trash')->name('booking.trash');
+                Route::get('prefix-report', 'prefixReport')->name('booking.prefix-report');
                 Route::get('restore/{id}', 'restore')->name('booking.restore');
                 Route::get('voucher/{booking}', 'voucher')->name('booking.voucher');
                 Route::get('invoice/{booking}', 'invoice')->name('booking.invoice');
@@ -559,6 +562,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('flights', 'index')->name('report.flight');
                 Route::get('flights/search-pilgrims', 'searchPilgrims')->name('report.flight.search-pilgrims');
                 Route::post('flights/bulk-assign', 'bulkAssignFlight')->name('report.flight.bulk-assign');
+                Route::post('flights/scan-ticket', 'scanTicket')->name('report.flight.scan-ticket');
                 Route::get('flights/export-pdf', 'exportPdf')->name('report.flight.export-pdf');
                 Route::get('flights/export-excel', 'exportExcel')->name('report.flight.export-excel');
                 Route::post('flights/{booking}/upload-tickets', 'uploadTickets')->name('report.flight.upload-tickets');
@@ -601,6 +605,15 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('person/{personId}/upload', 'upload')->name('upload');
             Route::delete('person/{personId}', 'destroy')->name('destroy');
+        });
+
+        Route::get('reports/readiness', [HajjReadinessController::class, 'index'])->name('report.readiness');
+
+        Route::controller(FlightSeatBlockController::class)->prefix('flight-blocks')->name('flight-blocks.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('{id}', 'update')->name('update');
+            Route::delete('{id}', 'destroy')->name('destroy');
         });
 
         Route::prefix('mobile-ops')->name('mobile-ops.')->group(function () {

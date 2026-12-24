@@ -231,7 +231,7 @@
                         </a>
                     </li>
                     @endcan
-                    @canany(['package_view', 'hotel_view', 'room_type_view', 'meal_plan_view', 'flight_view', 'route_view', 'travel_route_view', 'train_view', 'vehicle_view', 'training_session_view'])
+                    @canany(['package_view', 'hotel_view', 'room_type_view', 'meal_plan_view', 'airline_view', 'flight_view', 'route_view', 'travel_route_view', 'train_view', 'vehicle_view', 'training_session_view'])
                     <li>
                         <a href="#sidebarPackageManagement" data-bs-toggle="collapse">
                             <i data-feather="package"></i>
@@ -277,6 +277,13 @@
                                 </li>
                                 @endcan
 
+                                @can('airline_view')
+                                    <li>
+                                        <a class="tp-link" href="{{ route('airline.index') }}">
+                                            Airlines
+                                        </a>
+                                    </li>
+                                @endcan
                                 @can('flight_view')
                                     <li>
                                         <a class="tp-link" href="{{ route('flight.index') }}">
@@ -355,11 +362,25 @@
                         </a>
                     </li>
                     @endcan
+                    @can('booking_view')
+                    <li class="{{ request()->routeIs('report.readiness') ? 'active' : '' }}">
+                        <a href="{{ route('report.readiness', ['package_type' => session('dashboard_package', 'hajj')]) }}">
+                            <i data-feather="check-circle"></i>
+                            <span>Hajj Readiness</span>
+                        </a>
+                    </li>
+                    @endcan
                     @can('flight_report_view')
                     <li>
                         <a href="{{ route('report.flight') }}">
                             <i data-feather="navigation"></i>
                             <span>Flight Report</span>
+                        </a>
+                    </li>
+                    <li class="{{ request()->routeIs('flight-blocks.*') ? 'active' : '' }}">
+                        <a href="{{ route('flight-blocks.index') }}">
+                            <i data-feather="layers"></i>
+                            <span>Flight Seat Blocks</span>
                         </a>
                     </li>
                     @endcan
