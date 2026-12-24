@@ -1028,20 +1028,40 @@
                                                         @endif
                                                         <div class="small text-muted mt-0.5">
                                                             <i class="mdi mdi-calendar text-primary me-1"></i>{{ $pDepDate ? $pDepDate->format('d M Y') : '—' }}
-                                                            @if(!empty($pDepTime))
-                                                                <span class="ms-1">({{ $pDepTime }})</span>
+                                                            @php
+                                                                $firstDepLeg = (is_array($person->departure_legs) && !empty($person->departure_legs)) ? $person->departure_legs[0] : null;
+                                                                $lastDepLeg = (is_array($person->departure_legs) && !empty($person->departure_legs)) ? $person->departure_legs[count($person->departure_legs) - 1] : null;
+                                                                $showDepTime = $firstDepLeg['dep_time'] ?? ($firstDepLeg['time'] ?? $pDepTime);
+                                                                $showDepArrTime = $lastDepLeg['arr_time'] ?? null;
+                                                            @endphp
+                                                            @if(!empty($showDepTime) || !empty($showDepArrTime))
+                                                                <span class="ms-1">({{ $showDepTime ?: '—' }}{{ !empty($showDepArrTime) ? ' → ' . $showDepArrTime : '' }})</span>
                                                             @endif
                                                         </div>
-                                                        @if(!empty($person->departure_legs) && is_array($person->departure_legs) && count($person->departure_legs) > 1)
-                                                            <div class="mt-1 pt-1 border-top">
-                                                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-1" style="font-size: 9.5px;">Connecting ({{ count($person->departure_legs) }} Legs)</span>
-                                                                @foreach($person->departure_legs as $lIdx => $leg)
-                                                                    <div class="text-dark" style="font-size: 10.5px; line-height: 1.3;">
-                                                                        <strong>L{{ $lIdx + 1 }}:</strong> {{ $leg['flight'] ?? '' }} ({{ $leg['from'] ?? '' }}→{{ $leg['to'] ?? '' }})
-                                                                        @if(!empty($leg['layover'])) <span class="text-muted">[{{ $leg['layover'] }}]</span> @endif
-                                                                    </div>
-                                                                @endforeach
-                                                            </div>
+                                                        @if(!empty($person->departure_legs) && is_array($person->departure_legs))
+                                                            @if(count($person->departure_legs) > 1)
+                                                                <div class="mt-1 pt-1 border-top">
+                                                                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-1" style="font-size: 9.5px;">Connecting ({{ count($person->departure_legs) }} Legs)</span>
+                                                                    @foreach($person->departure_legs as $lIdx => $leg)
+                                                                        @php
+                                                                            $lDepT = $leg['dep_time'] ?? ($leg['time'] ?? '');
+                                                                            $lArrT = $leg['arr_time'] ?? '';
+                                                                        @endphp
+                                                                        <div class="text-dark" style="font-size: 10.5px; line-height: 1.35;">
+                                                                            <strong>L{{ $lIdx + 1 }}:</strong> {{ $leg['flight'] ?? '' }}
+                                                                            ({{ $leg['from'] ?? '' }}{{ $lDepT ? ' ' . $lDepT : '' }} → {{ $leg['to'] ?? '' }}{{ $lArrT ? ' ' . $lArrT : '' }})
+                                                                            @if(!empty($leg['layover'])) <span class="text-muted">[{{ $leg['layover'] }}]</span> @endif
+                                                                        </div>
+                                                                    @endforeach
+                                                                </div>
+                                                            @elseif(!empty($showDepTime) || !empty($showDepArrTime))
+                                                                <div class="text-muted mt-0.5" style="font-size: 10px;">
+                                                                    {{ $firstDepLeg['from'] ?? '' }}: <strong>{{ $showDepTime ?: '—' }}</strong>
+                                                                    @if(!empty($showDepArrTime))
+                                                                        · {{ $firstDepLeg['to'] ?? '' }}: <strong>{{ $showDepArrTime }}</strong>
+                                                                    @endif
+                                                                </div>
+                                                            @endif
                                                         @endif
                                                     @else
                                                         <span class="badge bg-light text-muted border">Departure Pending</span>
@@ -1079,20 +1099,40 @@
                                                         @endif
                                                         <div class="small text-muted mt-0.5">
                                                             <i class="mdi mdi-calendar text-success me-1"></i>{{ $pArrDate ? $pArrDate->format('d M Y') : '—' }}
-                                                            @if(!empty($pArrTime))
-                                                                <span class="ms-1">({{ $pArrTime }})</span>
+                                                            @php
+                                                                $firstArrLeg = (is_array($person->arrival_legs) && !empty($person->arrival_legs)) ? $person->arrival_legs[0] : null;
+                                                                $lastArrLeg = (is_array($person->arrival_legs) && !empty($person->arrival_legs)) ? $person->arrival_legs[count($person->arrival_legs) - 1] : null;
+                                                                $showRetDepTime = $firstArrLeg['dep_time'] ?? ($firstArrLeg['time'] ?? $pArrTime);
+                                                                $showRetArrTime = $lastArrLeg['arr_time'] ?? null;
+                                                            @endphp
+                                                            @if(!empty($showRetDepTime) || !empty($showRetArrTime))
+                                                                <span class="ms-1">({{ $showRetDepTime ?: '—' }}{{ !empty($showRetArrTime) ? ' → ' . $showRetArrTime : '' }})</span>
                                                             @endif
                                                         </div>
-                                                        @if(!empty($person->arrival_legs) && is_array($person->arrival_legs) && count($person->arrival_legs) > 1)
-                                                            <div class="mt-1 pt-1 border-top">
-                                                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-1" style="font-size: 9.5px;">Connecting ({{ count($person->arrival_legs) }} Legs)</span>
-                                                                @foreach($person->arrival_legs as $lIdx => $leg)
-                                                                    <div class="text-dark" style="font-size: 10.5px; line-height: 1.3;">
-                                                                        <strong>L{{ $lIdx + 1 }}:</strong> {{ $leg['flight'] ?? '' }} ({{ $leg['from'] ?? '' }}→{{ $leg['to'] ?? '' }})
-                                                                        @if(!empty($leg['layover'])) <span class="text-muted">[{{ $leg['layover'] }}]</span> @endif
-                                                                    </div>
-                                                                @endforeach
-                                                            </div>
+                                                        @if(!empty($person->arrival_legs) && is_array($person->arrival_legs))
+                                                            @if(count($person->arrival_legs) > 1)
+                                                                <div class="mt-1 pt-1 border-top">
+                                                                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle mb-1" style="font-size: 9.5px;">Connecting ({{ count($person->arrival_legs) }} Legs)</span>
+                                                                    @foreach($person->arrival_legs as $lIdx => $leg)
+                                                                        @php
+                                                                            $lDepT = $leg['dep_time'] ?? ($leg['time'] ?? '');
+                                                                            $lArrT = $leg['arr_time'] ?? '';
+                                                                        @endphp
+                                                                        <div class="text-dark" style="font-size: 10.5px; line-height: 1.35;">
+                                                                            <strong>L{{ $lIdx + 1 }}:</strong> {{ $leg['flight'] ?? '' }}
+                                                                            ({{ $leg['from'] ?? '' }}{{ $lDepT ? ' ' . $lDepT : '' }} → {{ $leg['to'] ?? '' }}{{ $lArrT ? ' ' . $lArrT : '' }})
+                                                                            @if(!empty($leg['layover'])) <span class="text-muted">[{{ $leg['layover'] }}]</span> @endif
+                                                                        </div>
+                                                                    @endforeach
+                                                                </div>
+                                                            @elseif(!empty($showRetDepTime) || !empty($showRetArrTime))
+                                                                <div class="text-muted mt-0.5" style="font-size: 10px;">
+                                                                    {{ $firstArrLeg['from'] ?? '' }}: <strong>{{ $showRetDepTime ?: '—' }}</strong>
+                                                                    @if(!empty($showRetArrTime))
+                                                                        · {{ $firstArrLeg['to'] ?? '' }}: <strong>{{ $showRetArrTime }}</strong>
+                                                                    @endif
+                                                                </div>
+                                                            @endif
                                                         @endif
                                                     @else
                                                         <span class="badge bg-light text-muted border">Return Pending</span>
@@ -1576,23 +1616,22 @@
                                                 <span class="badge bg-primary-subtle text-primary fs-10 fw-bold">Leg 1 (Main Departure)</span>
                                             </div>
                                             <div class="row g-2">
-                                                <div class="col-md-6">
-                                                    <input type="text" name="departure_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia / Emirates)">
+                                                <div class="col-md-4">
+                                                    <input type="text" name="departure_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia)">
                                                 </div>
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
                                                     <input type="text" name="departure_legs[0][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. SV 701)">
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <input type="text" name="departure_legs[0][from]" class="form-control form-control-sm text-uppercase" placeholder="From (KHI)">
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <input type="text" name="departure_legs[0][to]" class="form-control form-control-sm text-uppercase" placeholder="To (JED/DXB)">
-                                                </div>
-                                                <div class="col-md-3">
+                                                <div class="col-md-4">
                                                     <input type="date" name="departure_legs[0][date]" class="form-control form-control-sm" title="Departure Date">
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <input type="text" name="departure_legs[0][time]" class="form-control form-control-sm" placeholder="Time (02:30 AM)">
+                                                <div class="col-md-6">
+                                                    <input type="text" name="departure_legs[0][from]" class="form-control form-control-sm text-uppercase fw-semibold" placeholder="From (e.g. KHI)">
+                                                    <input type="text" name="departure_legs[0][dep_time]" class="form-control form-control-sm mt-1" placeholder="Departure Time (e.g. 02:30 AM)">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <input type="text" name="departure_legs[0][to]" class="form-control form-control-sm text-uppercase fw-semibold" placeholder="To (e.g. JED / DXB)">
+                                                    <input type="text" name="departure_legs[0][arr_time]" class="form-control form-control-sm mt-1" placeholder="Arrival Time (e.g. 06:15 AM)">
                                                 </div>
                                             </div>
                                         </div>
@@ -1630,23 +1669,22 @@
                                                 <span class="badge bg-success-subtle text-success fs-10 fw-bold">Leg 1 (Main Return)</span>
                                             </div>
                                             <div class="row g-2">
-                                                <div class="col-md-6">
-                                                    <input type="text" name="arrival_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia / Emirates)">
+                                                <div class="col-md-4">
+                                                    <input type="text" name="arrival_legs[0][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline (e.g. Saudia)">
                                                 </div>
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
                                                     <input type="text" name="arrival_legs[0][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. SV 702)">
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <input type="text" name="arrival_legs[0][from]" class="form-control form-control-sm text-uppercase" placeholder="From (MED)">
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <input type="text" name="arrival_legs[0][to]" class="form-control form-control-sm text-uppercase" placeholder="To (KHI/DXB)">
-                                                </div>
-                                                <div class="col-md-3">
+                                                <div class="col-md-4">
                                                     <input type="date" name="arrival_legs[0][date]" class="form-control form-control-sm" title="Return Date">
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <input type="text" name="arrival_legs[0][time]" class="form-control form-control-sm" placeholder="Time (11:15 PM)">
+                                                <div class="col-md-6">
+                                                    <input type="text" name="arrival_legs[0][from]" class="form-control form-control-sm text-uppercase fw-semibold" placeholder="From (e.g. MED / JED)">
+                                                    <input type="text" name="arrival_legs[0][dep_time]" class="form-control form-control-sm mt-1" placeholder="Departure Time (e.g. 11:15 PM)">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <input type="text" name="arrival_legs[0][to]" class="form-control form-control-sm text-uppercase fw-semibold" placeholder="To (e.g. KHI / DXB)">
+                                                    <input type="text" name="arrival_legs[0][arr_time]" class="form-control form-control-sm mt-1" placeholder="Arrival Time (e.g. 05:30 AM)">
                                                 </div>
                                             </div>
                                         </div>
@@ -1768,26 +1806,25 @@
                 </button>
             </div>
             <div class="row g-2">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <input type="text" name="${prefix}[${idx}][airline]" list="flightAdditionAirlines" class="form-control form-control-sm" placeholder="Airline">
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <input type="text" name="${prefix}[${idx}][flight]" class="form-control form-control-sm text-uppercase" placeholder="Flight # (e.g. EK 803)">
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <input type="date" name="${prefix}[${idx}][date]" class="form-control form-control-sm" title="Date">
+                </div>
+                <div class="col-md-3">
                     <input type="text" name="${prefix}[${idx}][layover]" class="form-control form-control-sm" placeholder="Layover (e.g. 3h 20m)">
                 </div>
-                <div class="col-md-3">
-                    <input type="text" name="${prefix}[${idx}][from]" class="form-control form-control-sm text-uppercase" placeholder="Via / From (DXB)">
+                <div class="col-md-6">
+                    <input type="text" name="${prefix}[${idx}][from]" class="form-control form-control-sm text-uppercase fw-semibold" placeholder="Via / From (e.g. DXB)">
+                    <input type="text" name="${prefix}[${idx}][dep_time]" class="form-control form-control-sm mt-1" placeholder="Departure Time (e.g. 08:00 AM)">
                 </div>
-                <div class="col-md-3">
-                    <input type="text" name="${prefix}[${idx}][to]" class="form-control form-control-sm text-uppercase" placeholder="To (JED/KHI)">
-                </div>
-                <div class="col-md-3">
-                    <input type="date" name="${prefix}[${idx}][date]" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <input type="text" name="${prefix}[${idx}][time]" class="form-control form-control-sm" placeholder="Time">
+                <div class="col-md-6">
+                    <input type="text" name="${prefix}[${idx}][to]" class="form-control form-control-sm text-uppercase fw-semibold" placeholder="To (e.g. JED / KHI)">
+                    <input type="text" name="${prefix}[${idx}][arr_time]" class="form-control form-control-sm mt-1" placeholder="Arrival Time (e.g. 10:15 AM)">
                 </div>
             </div>
         `;

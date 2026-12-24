@@ -547,7 +547,10 @@ class FlightReportController extends Controller
                    ->orWhere('hb_number', 'LIKE', $term)
                    ->orWhereHas('booking', function ($bq) use ($term) {
                        $bq->where('voucher_number', 'LIKE', $term)
-                          ->orWhere('booking_number', 'LIKE', $term);
+                          ->orWhere('id', 'LIKE', $term)
+                          ->orWhereHas('client', function ($cq) use ($term) {
+                              $cq->where('name', 'LIKE', $term);
+                          });
                    });
             });
         }
@@ -640,17 +643,20 @@ class FlightReportController extends Controller
                 $from    = strtoupper(trim((string)($leg['from'] ?? '')));
                 $to      = strtoupper(trim((string)($leg['to'] ?? '')));
                 $date    = !empty($leg['date']) ? $leg['date'] : null;
-                $time    = trim((string)($leg['time'] ?? ''));
+                $depTime = trim((string)($leg['dep_time'] ?? ($leg['time'] ?? '')));
+                $arrTime = trim((string)($leg['arr_time'] ?? ''));
                 $layover = trim((string)($leg['layover'] ?? ''));
                 if ($airline !== '' || $flight !== '' || $from !== '' || $to !== '' || $date !== null) {
                     $clean[] = [
-                        'airline' => $airline ?: null,
-                        'flight'  => $flight ?: null,
-                        'from'    => $from ?: null,
-                        'to'      => $to ?: null,
-                        'date'    => $date,
-                        'time'    => $time ?: null,
-                        'layover' => $layover ?: null,
+                        'airline'  => $airline ?: null,
+                        'flight'   => $flight ?: null,
+                        'from'     => $from ?: null,
+                        'to'       => $to ?: null,
+                        'date'     => $date,
+                        'time'     => $depTime ?: null,
+                        'dep_time' => $depTime ?: null,
+                        'arr_time' => $arrTime ?: null,
+                        'layover'  => $layover ?: null,
                     ];
                 }
             }
@@ -748,11 +754,19 @@ class FlightReportController extends Controller
             foreach ($bookings as $b) {
                 $changed = false;
                 foreach ([
-                    'departure_airline', 'departure_flight', 'departure_from', 'departure_to', 'departure_date', 'departure_time', 'departure_pnr',
-                    'arrival_airline', 'arrival_flight', 'arrival_from', 'arrival_to', 'arrival_date', 'arrival_time', 'arrival_pnr',
+                    'departure_airline', 'departure_flight', 'departure_date', 'departure_time', 'departure_pnr',
+                    'arrival_airline', 'arrival_flight', 'arrival_date', 'arrival_time', 'arrival_pnr',
                 ] as $col) {
                     if (empty($b->$col) && !empty($updatePayload[$col])) {
-                        $b->$col = $updatePayload[$col];
+                        $val = $updatePayload[$col];
+                        if (in_array($col, ['departure_time', 'arrival_time'], true)) {
+                            try {
+                                $val = Carbon::parse($val)->format('H:i:s');
+                            } catch (\Throwable $te) {
+                                continue;
+                            }
+                        }
+                        $b->$col = $val;
                         $changed = true;
                     }
                 }
