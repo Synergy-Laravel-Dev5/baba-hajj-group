@@ -822,7 +822,7 @@ class FlightReportController extends Controller
             'ticket_file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
         ]);
 
-        $apiKey = env('GROQ_API_KEY') ?: config('services.groq.api_key');
+        $apiKey = config('services.groq.key') ?: env('GROQ_API_KEY') ?: env('groq_api_key');
         if (empty($apiKey)) {
             return response()->json([
                 'success' => false,
@@ -834,37 +834,29 @@ class FlightReportController extends Controller
         $ext = strtolower($file->getClientOriginalExtension());
         $isPdf = $ext === 'pdf' || str_contains(strtolower((string)$file->getMimeType()), 'pdf');
 
+        // Cache identical ticket files by SHA-256 hash to prevent duplicate API token usage
+        $fileHash = @hash_file('sha256', $file->getRealPath());
+        $cacheKey = $fileHash ? ('groq_ticket_scan_' . $fileHash) : null;
+        if ($cacheKey && \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+            return response()->json([
+                'success' => true,
+                'source'  => 'cache',
+                'cached'  => true,
+                'data'    => \Illuminate\Support\Facades\Cache::get($cacheKey),
+            ]);
+        }
+
         $prompt = <<<'PROMPT'
-You are an expert airline e-ticket parser. Extract flight itinerary details as STRICT JSON only (no markdown, no explanation).
-
-Return this exact JSON schema:
-{
-  "pnr": "",
-  "legs": [
-    {
-      "airline": "",
-      "flight": "",
-      "from": "",
-      "to": "",
-      "date": "",
-      "dep_time": "",
-      "arr_time": "",
-      "layover": ""
-    }
-  ]
-}
-
-RULES:
-- "pnr": Booking Reference / PNR / Confirmation code (uppercase, e.g. "4UMQ2X").
-- "from" and "to": 3-letter IATA airport codes uppercase (e.g. "KHI", "DXB", "JED", "MED").
-- "flight": Airline code + number (e.g. "9P-600", "EK 601", "SV 701").
-- "date": ISO format "YYYY-MM-DD".
-- "dep_time" and "arr_time": 12-hour format with AM/PM if present (e.g. "02:30 AM", "11:15 PM").
-- If multiple connecting flight legs appear on the ticket, list them in chronological order.
+Parse airline e-ticket as strict JSON only:
+{"pnr":"","legs":[{"airline":"","flight":"","from":"","to":"","date":"","dep_time":"","arr_time":"","layover":""}]}
+Rules: pnr uppercase; from/to 3-letter IATA; flight e.g. "9P-600"; date "YYYY-MM-DD"; times 12h AM/PM; list connecting legs chronologically.
 PROMPT;
 
         try {
-            $model = env('GROQ_VISION_MODEL') ?: config('services.groq.vision_model') ?: 'qwen/qwen3.8-27b';
+            // Use lightweight text-only model for PDFs so vision quota (qwen3.8-27b) is reserved for images
+            $visionModel = config('services.groq.vision_model', 'qwen/qwen3.8-27b');
+            $textModel   = config('services.groq.text_model', 'openai/gpt-oss-20b');
+            $model       = $isPdf ? $textModel : $visionModel;
 
             if ($isPdf) {
                 $rawText = $this->extractTextFromPdf($file->getRealPath());
@@ -895,19 +887,33 @@ PROMPT;
                 ];
             }
 
+            $payload = [
+                'model'           => $model,
+                'messages'        => $messages,
+                'temperature'     => 0,
+                'max_tokens'      => 500,
+                'response_format' => ['type' => 'json_object'],
+            ];
+            if (!$isPdf) {
+                $payload['reasoning_effort'] = 'none';
+            }
+
             $response = \Illuminate\Support\Facades\Http::withToken($apiKey)
                 ->timeout(45)
-                ->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model'       => $model,
-                    'messages'    => $messages,
-                    'temperature' => 0,
-                    'max_tokens'  => 900,
-                ]);
+                ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
 
             if (!$response->successful()) {
+                $status = $response->status();
+                if ($status === 429) {
+                    return response()->json([
+                        'success'      => false,
+                        'rate_limited' => true,
+                        'message'      => 'Groq API rate limit reached. Please wait a moment and try again.',
+                    ], 429);
+                }
                 return response()->json([
                     'success' => false,
-                    'message' => 'Ticket OCR API error (' . $response->status() . ').',
+                    'message' => 'Ticket OCR API error (' . $status . ').',
                 ], 502);
             }
 
@@ -925,13 +931,18 @@ PROMPT;
                 ], 422);
             }
 
+            $resultData = [
+                'pnr'  => strtoupper(trim((string) ($parsed['pnr'] ?? ''))),
+                'legs' => is_array($parsed['legs'] ?? null) ? array_values($parsed['legs']) : [],
+            ];
+            if ($cacheKey && ($resultData['pnr'] !== '' || !empty($resultData['legs']))) {
+                \Illuminate\Support\Facades\Cache::put($cacheKey, $resultData, now()->addDays(7));
+            }
+
             return response()->json([
                 'success' => true,
                 'source'  => $isPdf ? 'pdf_text_ai' : 'vision_ai',
-                'data'    => [
-                    'pnr'  => strtoupper(trim((string) ($parsed['pnr'] ?? ''))),
-                    'legs' => is_array($parsed['legs'] ?? null) ? array_values($parsed['legs']) : [],
-                ],
+                'data'    => $resultData,
             ]);
         } catch (\Throwable $e) {
             return response()->json([

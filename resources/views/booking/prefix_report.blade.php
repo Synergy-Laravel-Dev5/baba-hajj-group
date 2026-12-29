@@ -64,7 +64,7 @@
                             <table class="table table-bordered table-sm table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th style="width: 110px;" class="text-center">Prefix</th>
+                                        <th style="width: 170px;" class="text-center">Prefix</th>
                                         <th style="width: 120px;" class="text-center">Status</th>
                                         <th>Booking / Client Details</th>
                                         <th style="width: 140px;" class="text-center">Action</th>
@@ -73,7 +73,7 @@
                                 <tbody>
                                     @foreach($items as $row)
                                         <tr class="{{ $row['status'] === 'missing' ? 'table-danger bg-opacity-25' : ($row['status'] === 'trash' ? 'table-warning bg-opacity-25' : ($row['status'] === 'duplicate' ? 'table-info bg-opacity-25' : '')) }}">
-                                            <td class="text-center"><span class="badge bg-dark fs-12">{{ $row['code'] }}</span></td>
+                                            <td class="text-center text-nowrap"><span class="badge bg-dark fs-12">{{ $row['code'] }}</span></td>
                                             <td class="text-center">
                                                 @if($row['status'] === 'active')
                                                     <span class="badge bg-success">Active</span>

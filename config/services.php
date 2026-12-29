@@ -38,6 +38,12 @@ return [
     'groq' => [
         'key' => env('GROQ_API_KEY') ?: env('groq_api_key'),
         'vision_model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b'),
+        'text_model' => env('GROQ_TEXT_MODEL', 'openai/gpt-oss-20b'),
+    ],
+
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_VISION_MODEL', 'gemini-2.5-flash'),
     ],
 
 ];

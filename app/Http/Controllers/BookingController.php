@@ -1145,12 +1145,13 @@ class BookingController extends Controller
         $groups = [];
         foreach ($allBookings as $b) {
             $pfx = trim((string) $b->booking_prefix);
-            if (preg_match('/^([A-Za-z]+)\s*0*(\d+)$/', $pfx, $m)) {
-                $alpha = strtoupper($m[1]);
+            if (preg_match('/^([A-Za-z][A-Za-z\s_-]*?)\s*[-_\s]*(\d+)$/', $pfx, $m)) {
+                $alpha = strtoupper(trim(preg_replace('/\s+/', ' ', preg_replace('/[-_]+$/', '', $m[1]))));
                 $num = (int) $m[2];
                 $groups[$alpha][$num][] = $b;
             }
         }
+        ksort($groups);
 
         $report = [];
         $summary = ['active' => 0, 'trash' => 0, 'missing' => 0, 'duplicate' => 0];

@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingPerson;
 use App\Models\PersonDocument;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -689,17 +690,30 @@ class PilgrimDocumentController extends Controller
         ]);
 
         $apiKey = config('services.groq.key') ?: env('groq_api_key');
-        if (empty($apiKey)) {
+        $geminiKey = config('services.gemini.key') ?: env('GEMINI_API_KEY');
+        if (empty($apiKey) && empty($geminiKey)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Groq API key is not configured.',
+                'message' => 'Vision API key is not configured (GROQ_API_KEY / GEMINI_API_KEY).',
             ], 500);
         }
 
         $file = $request->file('file');
         $model = config('services.groq.vision_model', 'qwen/qwen3.8-27b');
 
-        // Prepare optimized base64 image (resize up to 1600px max for sharp MRZ & fast upload)
+        // Cache identical passport images by SHA-256 hash to avoid burning duplicate API tokens
+        $fileHash = @hash_file('sha256', $file->getRealPath());
+        $cacheKey = $fileHash ? ('groq_passport_scan_v2_' . $fileHash) : null;
+        if ($cacheKey && Cache::has($cacheKey)) {
+            return response()->json([
+                'success' => true,
+                'source'  => 'cache',
+                'cached'  => true,
+                'data'    => Cache::get($cacheKey),
+            ]);
+        }
+
+        // Prepare optimized base64 image (resize up to 1600px max for sharp MRZ & accurate Pakistani CNIC/issue date)
         $base64DataUri = $this->encodeImageForVision($file->getRealPath(), $file->getMimeType(), 1600, 1600);
 
         $prompt = <<<'PROMPT'
@@ -737,10 +751,11 @@ Return ONLY a valid JSON object with these exact keys (use empty string `""` if 
 }
 PROMPT;
 
+        $rateLimitedResponse = null;
+
         try {
-            $response = Http::withToken($apiKey)
-                ->timeout(45)
-                ->post('https://api.groq.com/openai/v1/chat/completions', [
+            if (!empty($apiKey)) {
+                $payload = [
                     'model' => $model,
                     'messages' => [
                         [
@@ -753,37 +768,96 @@ PROMPT;
                     ],
                     'temperature' => 0,
                     'max_tokens' => 700,
-                ]);
+                    'response_format' => ['type' => 'json_object'],
+                ];
 
-            if (!$response->successful()) {
-                Log::warning('Groq Vision Passport Scan failed', [
-                    'status' => $response->status(),
-                    'body' => $response->body(),
-                ]);
+                $response = Http::withToken($apiKey)
+                    ->timeout(45)
+                    ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
 
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Vision API error (' . $response->status() . ')',
-                ], 502);
+                // Retry ONCE only for short per-minute (ITPM/TPM/RPM) rate limits — never retry daily TPD/RPD limits
+                if ($response->status() === 429) {
+                    $bodyText = (string) $response->body();
+                    $isDailyLimit = (bool) preg_match('/per day|\(TPD\)|\(RPD\)/i', $bodyText);
+                    $retryAfter = (float) ($response->header('Retry-After') ?: 0);
+                    if ($retryAfter <= 0 && preg_match('/try again in\s+([\d.]+)s/i', $bodyText, $rm)) {
+                        $retryAfter = (float) $rm[1];
+                    }
+
+                    if (!$isDailyLimit && $retryAfter > 0 && $retryAfter <= 12) {
+                        sleep((int) ceil($retryAfter) + 1);
+                        $response = Http::withToken($apiKey)
+                            ->timeout(45)
+                            ->post('https://api.groq.com/openai/v1/chat/completions', $payload);
+                    }
+                }
+
+                if ($response->successful()) {
+                    $content = $response->json('choices.0.message.content', '');
+                    $parsed = $this->extractJsonFromModelResponse($content);
+
+                    if (is_array($parsed)) {
+                        $refined = $this->refinePassportDataWithMrz($parsed);
+                        if ($cacheKey && !empty($refined['passportNumber']) && !empty($refined['fullName'])) {
+                            Cache::put($cacheKey, $refined, now()->addDays(30));
+                        }
+                        return response()->json([
+                            'success' => true,
+                            'source'  => 'groq_vision',
+                            'data'    => $refined,
+                        ]);
+                    }
+                } else {
+                    $status = $response->status();
+                    $bodyText = (string) $response->body();
+                    Log::warning('Groq Vision Passport Scan failed', [
+                        'status' => $status,
+                        'body' => $bodyText,
+                    ]);
+
+                    if ($status === 429) {
+                        $isDailyLimit = (bool) preg_match('/per day|\(TPD\)|\(RPD\)/i', $bodyText);
+                        $retryHint = '';
+                        if (preg_match('/try again in\s+([0-9hms.\s]+)/i', $bodyText, $hm)) {
+                            $retryHint = trim($hm[1]);
+                        }
+                        $rateLimitedResponse = response()->json([
+                            'success'      => false,
+                            'rate_limited' => true,
+                            'limit_type'   => $isDailyLimit ? 'daily' : 'per_minute',
+                            'retry_after'  => $retryHint,
+                            'message'      => $isDailyLimit
+                                ? 'Groq daily vision limit full (200K/day)' . ($retryHint ? " — resets in {$retryHint}" : '') . '. Trying fallback OCR.'
+                                : 'Groq per-minute rate limit hit' . ($retryHint ? " — retry in {$retryHint}" : '') . '. Trying fallback OCR.',
+                        ], 429);
+                    }
+                }
             }
 
-            $content = $response->json('choices.0.message.content', '');
-            $parsed = $this->extractJsonFromModelResponse($content);
-
-            if (!is_array($parsed)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Could not parse structured passport data from Vision response.',
-                ], 422);
+            // Optional fallback: Google Gemini Vision API (if GEMINI_API_KEY is configured in .env)
+            if (!empty($geminiKey)) {
+                $geminiParsed = $this->scanPassportWithGemini($geminiKey, $base64DataUri, $prompt);
+                if (is_array($geminiParsed)) {
+                    $refined = $this->refinePassportDataWithMrz($geminiParsed);
+                    if ($cacheKey && !empty($refined['passportNumber']) && !empty($refined['fullName'])) {
+                        Cache::put($cacheKey, $refined, now()->addDays(30));
+                    }
+                    return response()->json([
+                        'success' => true,
+                        'source'  => 'gemini_vision',
+                        'data'    => $refined,
+                    ]);
+                }
             }
 
-            $refined = $this->refinePassportDataWithMrz($parsed);
+            if ($rateLimitedResponse) {
+                return $rateLimitedResponse;
+            }
 
             return response()->json([
-                'success' => true,
-                'source' => 'groq_vision',
-                'data' => $refined,
-            ]);
+                'success' => false,
+                'message' => 'Vision API could not read this passport right now.',
+            ], 502);
         } catch (\Throwable $e) {
             Log::error('Groq Vision Passport Scan exception: ' . $e->getMessage());
             return response()->json([
@@ -791,6 +865,44 @@ PROMPT;
                 'message' => 'Passport scan failed: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Fallback passport OCR using Google Gemini Vision API (when GEMINI_API_KEY is set).
+     */
+    private function scanPassportWithGemini(string $apiKey, string $base64DataUri, string $prompt): ?array
+    {
+        if (!preg_match('/^data:([^;]+);base64,(.+)$/s', $base64DataUri, $m)) {
+            return null;
+        }
+        $mimeType = $m[1];
+        $b64Data = $m[2];
+        $geminiModel = config('services.gemini.model', 'gemini-2.5-flash');
+
+        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$geminiModel}:generateContent?key=" . urlencode($apiKey);
+        $response = Http::timeout(45)->post($url, [
+            'contents' => [[
+                'parts' => [
+                    ['text' => $prompt],
+                    ['inline_data' => ['mime_type' => $mimeType, 'data' => $b64Data]],
+                ],
+            ]],
+            'generationConfig' => [
+                'temperature' => 0,
+                'responseMimeType' => 'application/json',
+            ],
+        ]);
+
+        if (!$response->successful()) {
+            Log::warning('Gemini Vision Passport Scan failed', [
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
+            return null;
+        }
+
+        $text = (string) $response->json('candidates.0.content.parts.0.text', '');
+        return $this->extractJsonFromModelResponse($text);
     }
 
     private function extractJsonFromModelResponse(string $content): ?array

@@ -1038,16 +1038,60 @@
                 }
 
                 const pilgrimName = document.getElementById('modalPilgrimName').textContent.trim();
+                const badgeLabel = resp.cached ? 'AI Cached' : (resp.source === 'gemini_vision' ? 'Gemini AI Verified' : 'AI Verified');
                 statusEl.innerHTML = `<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2">
-                    <i class="mdi mdi-check-circle me-1"></i><strong>AI Verified:</strong> ${parsed.fullName || pilgrimName} (Pass: ${parsed.passportNumber || 'N/A'}, Exp: ${parsed.expiryDate || 'N/A'}${parsed.cnic ? ', CNIC: ' + parsed.cnic : ''})
+                    <i class="mdi mdi-check-circle me-1"></i><strong>${badgeLabel}:</strong> ${parsed.fullName || pilgrimName} (Pass: ${parsed.passportNumber || 'N/A'}, Exp: ${parsed.expiryDate || 'N/A'}${parsed.cnic ? ', CNIC: ' + parsed.cnic : ''})
                 </span>`;
             } else {
-                statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected. Click Save to upload.</span>`;
+                const reason = (resp && resp.rate_limited)
+                    ? (resp.message || 'AI rate limit reached. Switching to offline OCR...')
+                    : 'AI scan unavailable. Trying offline OCR...';
+                statusEl.innerHTML = `<span class="text-warning fs-11"><i class="mdi mdi-alert-outline me-1"></i>${reason}</span>`;
+                runManageOfflinePassportFallback(file, statusEl);
             }
         })
         .catch(() => {
-            statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected.</span>`;
+            statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-loading mdi-spin me-1"></i>AI unavailable, trying offline OCR...</span>`;
+            runManageOfflinePassportFallback(file, statusEl);
         });
+    }
+
+    function runManageOfflinePassportFallback(file, statusEl) {
+        if (typeof Tesseract === 'undefined' || !file) {
+            statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected. Click Save to upload.</span>`;
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            Tesseract.recognize(e.target.result, 'eng')
+                .then(({ data: { text } }) => {
+                    const parsed = (typeof parseMRZAndPassport === 'function') ? parseMRZAndPassport(text) : {};
+                    if (parsed.fullName) document.getElementById('manage_scanned_name').value = parsed.fullName;
+                    if (parsed.givenName) document.getElementById('manage_given_name').value = parsed.givenName;
+                    if (parsed.surname) document.getElementById('manage_surname').value = parsed.surname;
+                    if (parsed.fatherName) document.getElementById('manage_father_name').value = parsed.fatherName;
+                    if (parsed.passportNumber) document.getElementById('manage_passport_no').value = parsed.passportNumber;
+                    if (parsed.gender) document.getElementById('manage_gender').value = parsed.gender;
+                    if (parsed.dob) document.getElementById('manage_dob').value = parsed.dob;
+                    if (parsed.issueDate) document.getElementById('manage_issue_date').value = parsed.issueDate;
+                    if (parsed.expiryDate) document.getElementById('manage_expiry_date').value = parsed.expiryDate;
+                    if (parsed.cnic) {
+                        const cnicEl = document.getElementById('manage_cnic');
+                        if (cnicEl) cnicEl.value = parsed.cnic;
+                    }
+                    if (parsed.passportNumber || parsed.fullName) {
+                        statusEl.innerHTML = `<span class="badge bg-info-subtle text-info border border-info-subtle py-1 px-2">
+                            <i class="mdi mdi-check-circle me-1"></i><strong>Offline OCR:</strong> ${parsed.fullName || 'N/A'} (Pass: ${parsed.passportNumber || 'N/A'}) — please verify
+                        </span>`;
+                    } else {
+                        statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport selected. AI limit hit & offline OCR couldn't read — fill manually or retry later.</span>`;
+                    }
+                })
+                .catch(() => {
+                    statusEl.innerHTML = `<span class="text-muted fs-11"><i class="mdi mdi-file-check me-1"></i>Passport file selected. Click Save to upload.</span>`;
+                });
+        };
+        reader.readAsDataURL(file);
     }
 
     // 2B. AUTO-SCAN CNIC / ID DOCUMENT IN MANAGE MODAL
@@ -1595,7 +1639,12 @@
                         applyParsedPassportDetails(resp.data);
                     }, 250);
                 } else {
-                    fallbackClientScan(imageSrc);
+                    if (resp && resp.rate_limited) {
+                        document.getElementById('scanStatusText').innerHTML = `<i class="mdi mdi-alert-outline text-warning me-1"></i>${resp.message || 'AI limit reached — using offline OCR...'}`;
+                        setTimeout(() => fallbackClientScan(imageSrc), 400);
+                    } else {
+                        fallbackClientScan(imageSrc);
+                    }
                 }
             })
             .catch(() => {
