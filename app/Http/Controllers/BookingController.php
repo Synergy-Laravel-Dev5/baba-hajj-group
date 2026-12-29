@@ -859,8 +859,14 @@ class BookingController extends Controller
                     @mkdir($uploadDir, 0777, true);
                 }
 
-                // Always preserve the existing booking prefix on edit (never overwrite it)
-                $bookingHbNumber = !empty($existingBookingHb) ? $existingBookingHb : $request->booking_code;
+                // Always preserve the existing booking prefix on edit, EXCEPT when upgrading a no-package generic HBxxxx booking to a package
+                $packageAssignedNow = empty($oldSnapshot['package_id']) && !empty($booking->package_id);
+                $isGenericHb = !empty($existingBookingHb) && preg_match('/^HB[-_\s]?\d+$/i', trim($existingBookingHb));
+                if ($packageAssignedNow && $isGenericHb) {
+                    $bookingHbNumber = \App\Models\Booking::generateNextPackageBookingCode($booking->package_id, $booking->id);
+                } else {
+                    $bookingHbNumber = !empty($existingBookingHb) ? $existingBookingHb : $request->booking_code;
+                }
                 if (empty($bookingHbNumber) && !empty($request->persons)) {
                     foreach ($request->persons as $p) {
                         if (!empty($p['hb_number'])) {

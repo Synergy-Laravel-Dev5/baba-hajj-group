@@ -136,7 +136,7 @@ class Booking extends Model
                 ->pluck('hb_number');
 
             foreach ($existingCodes as $c) {
-                if (preg_match('/(\d+)$/', trim($c), $match)) {
+                if (preg_match('/^' . preg_quote($prefix, '/') . '[-_\s]?(\d+)$/i', trim($c), $match)) {
                     $num = (int) $match[1];
                     if ($num > $maxNum) {
                         $maxNum = $num;
