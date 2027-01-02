@@ -1,0 +1,172 @@
+[18-Nov-2026 11:12:41 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[18-Nov-2026 11:12:41 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[18-Nov-2026 11:12:46 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[18-Nov-2026 11:12:46 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[18-Nov-2026 11:12:49 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[18-Nov-2026 11:12:49 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[19-Nov-2026 15:02:42 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[19-Nov-2026 15:02:42 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:14:10 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:14:10 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:02 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:02 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:20 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:20 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:24 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:24 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:24 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:24 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:25 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:25 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:25 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:25 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:25 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:47:25 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:10 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:10 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:11 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:11 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:15 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:15 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:23 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:48:23 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:58:26 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 13:58:26 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:20 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:20 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:21 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:21 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:22 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:22 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:23 UTC] PHP Warning:  require(/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php): Failed to open stream: No such file or directory in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[20-Nov-2026 14:00:23 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/babahajj/system.babahajjgroup.pk/vendor/composer/../../app/Helpers/helpers.php' (include_path='.:/opt/cpanel/ea-php82/root/usr/share/pear') in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php:41
+Stack trace:
+#0 /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php(45): {closure}('d21d43db5f6e840...', '/home/babahajj/...')
+#1 /home/babahajj/system.babahajjgroup.pk/vendor/autoload.php(22): ComposerAutoloaderInitc1e9394b67348d8714ace9a15305b9b1::getLoader()
+#2 /home/babahajj/system.babahajjgroup.pk/public/index.php(14): require('/home/babahajj/...')
+#3 {main}
+  thrown in /home/babahajj/system.babahajjgroup.pk/vendor/composer/autoload_real.php on line 41
+[23-Dec-2026 08:56:22 UTC] PHP Fatal error:  Maximum execution time of 30 seconds exceeded in /home/babahajj/system.babahajjgroup.pk/vendor/dompdf/dompdf/lib/Cpdf.php on line 5987
+[23-Dec-2026 08:57:14 UTC] PHP Fatal error:  Maximum execution time of 30 seconds exceeded in /home/babahajj/system.babahajjgroup.pk/vendor/dompdf/dompdf/lib/Cpdf.php on line 6193
+[23-Dec-2026 09:00:20 UTC] PHP Fatal error:  Maximum execution time of 30 seconds exceeded in /home/babahajj/system.babahajjgroup.pk/vendor/dompdf/dompdf/lib/Cpdf.php on line 5987
+[24-Dec-2026 11:47:13 UTC] PHP Fatal error:  Maximum execution time of 30 seconds exceeded in /home/babahajj/system.babahajjgroup.pk/vendor/dompdf/dompdf/lib/Cpdf.php on line 6169
