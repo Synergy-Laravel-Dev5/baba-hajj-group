@@ -472,3 +472,94 @@ if (!function_exists('active_hajj_season_name')) {
     }
 }
 
+if (!function_exists('person_thumb_url')) {
+    /**
+     * Return a lightweight cached thumbnail URL for a pilgrim photo (120x140 JPEG)
+     * so report tables don't force browsers to download 100+ MB of full-size images.
+     * Falls back safely to the original URL if GD fails or file is missing locally.
+     */
+    function person_thumb_url(?string $relativePath, int $maxW = 120, int $maxH = 140): ?string
+    {
+        if (empty($relativePath)) {
+            return null;
+        }
+
+        $clean = ltrim(str_replace('\\', '/', $relativePath), '/');
+        if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://')) {
+            return $clean;
+        }
+
+        $sourcePath = public_path($clean);
+        if (!is_file($sourcePath)) {
+            return null;
+        }
+
+        $dir = dirname($clean);
+        $base = pathinfo($clean, PATHINFO_FILENAME);
+        $thumbRel = ($dir && $dir !== '.' ? $dir . '/' : '') . 'thumbs/' . $base . '.jpg';
+        $thumbPath = public_path($thumbRel);
+
+        if (is_file($thumbPath) && filemtime($thumbPath) >= filemtime($sourcePath)) {
+            return asset($thumbRel);
+        }
+
+        if (!extension_loaded('gd')) {
+            return asset($clean);
+        }
+
+        try {
+            $info = @getimagesize($sourcePath);
+            if (!$info) {
+                return asset($clean);
+            }
+            [$origW, $origH, $imgType] = $info;
+            $src = match ($imgType) {
+                IMAGETYPE_JPEG => @imagecreatefromjpeg($sourcePath),
+                IMAGETYPE_PNG  => @imagecreatefrompng($sourcePath),
+                IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : false,
+                IMAGETYPE_GIF  => @imagecreatefromgif($sourcePath),
+                default        => false,
+            };
+            if (!$src) {
+                return asset($clean);
+            }
+
+            if ($imgType === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+                $exif = @exif_read_data($sourcePath);
+                $orientation = (int) ($exif['Orientation'] ?? 1);
+                if ($orientation === 3) {
+                    $src = imagerotate($src, 180, 0);
+                } elseif ($orientation === 6) {
+                    $src = imagerotate($src, -90, 0);
+                } elseif ($orientation === 8) {
+                    $src = imagerotate($src, 90, 0);
+                }
+                $origW = imagesx($src);
+                $origH = imagesy($src);
+            }
+
+            $scale = min($maxW / max(1, $origW), $maxH / max(1, $origH), 1.0);
+            $newW = max(1, (int) round($origW * $scale));
+            $newH = max(1, (int) round($origH * $scale));
+
+            $dst = imagecreatetruecolor($newW, $newH);
+            $white = imagecolorallocate($dst, 255, 255, 255);
+            imagefilledrectangle($dst, 0, 0, $newW, $newH, $white);
+            imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+            $thumbDir = dirname($thumbPath);
+            if (!is_dir($thumbDir)) {
+                @mkdir($thumbDir, 0755, true);
+            }
+            @imagejpeg($dst, $thumbPath, 78);
+
+            imagedestroy($src);
+            imagedestroy($dst);
+
+            return is_file($thumbPath) ? asset($thumbRel) : asset($clean);
+        } catch (\Throwable $e) {
+            return asset($clean);
+        }
+    }
+}
+

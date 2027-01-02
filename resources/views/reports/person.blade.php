@@ -306,7 +306,7 @@
             <div class="print-only mb-3" style="display: none;">
                 <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-2">
                     <div class="d-flex align-items-center gap-3">
-                        <img src="{{ asset('assets/images/logo.png') }}?v={{ time() }}" alt="Logo" style="height: 60px; object-fit: contain;">
+                        <img src="{{ asset('assets/images/logo.png') }}" alt="Logo" style="height: 60px; object-fit: contain;">
                         <div>
                             <h3 class="m-0 fw-bold" style="color:#000; letter-spacing:0.5px;">BABA HAJJ GROUP</h3>
                             <p class="m-0 small text-muted">OFFICIAL BOOKING PERSON & PILGRIM MANIFEST</p>
@@ -464,13 +464,13 @@
                                         $booking = $person->booking;
                                         $isFemale = strtolower($person->gender ?? '') === 'female';
                                         
-                                        // Photo URL resolution
+                                        // Photo URL resolution (lightweight cached thumbnail + full-res link)
                                         $photoUrl = null;
+                                        $thumbUrl = null;
                                         if (!empty($person->photo)) {
-                                            if (file_exists(public_path($person->photo))) {
+                                            $thumbUrl = person_thumb_url($person->photo);
+                                            if ($thumbUrl) {
                                                 $photoUrl = asset($person->photo);
-                                            } else {
-                                                $photoUrl = 'https://pirwanitravels.com.pk/' . ltrim($person->photo, '/');
                                             }
                                         }
 
@@ -502,7 +502,7 @@
                                         <td class="text-center col-picture">
                                             @if ($photoUrl)
                                                 <a href="{{ $photoUrl }}" target="_blank" title="View Full Photo">
-                                                    <img src="{{ $photoUrl }}" alt="" class="haji-photo"
+                                                    <img src="{{ $thumbUrl }}" alt="" class="haji-photo" loading="lazy" decoding="async" width="50" height="55"
                                                          onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
                                                     <div class="haji-photo-placeholder" style="display:none;">
                                                         {{ strtoupper(substr($person->full_name ?: 'P', 0, 1)) }}

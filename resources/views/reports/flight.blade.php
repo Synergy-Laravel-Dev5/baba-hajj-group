@@ -610,7 +610,7 @@
                 <div class="print-only mb-3 p-3" style="display: none;">
                     <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-2">
                         <div class="d-flex align-items-center gap-3">
-                            <img src="{{ asset('assets/images/logo.png') }}?v={{ time() }}" alt="Logo" style="height: 60px; object-fit: contain;">
+                            <img src="{{ asset('assets/images/logo.png') }}" alt="Logo" style="height: 60px; object-fit: contain;">
                             <div>
                                 <h3 class="m-0 fw-bold" style="color:#000; letter-spacing:0.5px;">BABA HAJJ GROUP</h3>
                                 <p class="m-0 small text-muted">OFFICIAL BOOKING FLIGHT REPORT & AIRLINE SCHEDULE</p>
@@ -874,8 +874,11 @@
 
                                                 {{-- Photo Thumbnail --}}
                                                 <td class="text-center p-1 col-picture">
-                                                    @if(!empty($person->photo) && file_exists(public_path($person->photo)))
-                                                        <img src="{{ asset($person->photo) }}" alt="{{ $person->full_name }}" class="haji-photo">
+                                                    @php $flightThumbUrl = person_thumb_url($person->photo); @endphp
+                                                    @if($flightThumbUrl)
+                                                        <a href="{{ asset($person->photo) }}" target="_blank" title="View Full Photo">
+                                                            <img src="{{ $flightThumbUrl }}" alt="{{ $person->full_name }}" class="haji-photo" loading="lazy" decoding="async" width="48" height="52">
+                                                        </a>
                                                     @else
                                                         <div class="haji-photo-placeholder">
                                                             <i class="mdi {{ strtoupper($person->gender ?? '') === 'FEMALE' ? 'mdi-account-female text-danger' : 'mdi-account text-primary' }} fs-20"></i>
